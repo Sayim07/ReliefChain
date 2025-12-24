@@ -14,6 +14,16 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Define initial balances for different user roles
+const initialBalances: Record<UserRole, number> = {
+  'Admin': 0, // Admin can mint funds, so they start with 0
+  'Donor': 10000,
+  'Beneficiary': 0, // Beneficiaries receive funds from the Admin
+  'Relief Partner': 0,
+  'Public Observer': 0,
+};
+
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,7 +33,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const storedUser = localStorage.getItem('reliefchain-user');
       if (storedUser) {
-        setUser(JSON.parse(storedUser));
+        const parsedUser: User = JSON.parse(storedUser);
+        // Ensure user object has a balance, if not, set it.
+        if (typeof parsedUser.balance === 'undefined') {
+          parsedUser.balance = initialBalances[parsedUser.role] ?? 0;
+        }
+        setUser(parsedUser);
       }
     } catch (error) {
       console.error('Could not access localStorage', error);
@@ -33,20 +48,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = (name: string, role: UserRole) => {
-    const userToLogin: User = { name, role };
+    const userToLogin: User = {
+      name,
+      role,
+      balance: initialBalances[role] ?? 0,
+    };
     try {
       localStorage.setItem('reliefchain-user', JSON.stringify(userToLogin));
     } catch (error) {
       console.error('Could not access localStorage', error);
     }
     setUser(userToLogin);
-    const path = role === 'Relief Partner' ? 'partner' : role.toLowerCase();
+
+    // Redirect based on role
+    let path = role.toLowerCase().replace(' ', '-');
+    if (path === 'relief-partner') {
+      path = 'partner';
+    }
     router.push(`/${path}`);
   };
 
   const logout = () => {
     try {
       localStorage.removeItem('reliefchain-user');
+      // Also clear transaction data for a full reset
+      localStorage.removeItem('reliefchain-transactions');
+      localStorage.removeItem('reliefchain-wallets');
     } catch (error) {
       console.error('Could not access localStorage', error);
     }

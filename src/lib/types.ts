@@ -3,23 +3,27 @@ export type UserRole = 'Admin' | 'Donor' | 'Beneficiary' | 'Relief Partner' | 'P
 export type User = {
   name: string;
   role: UserRole;
+  balance: number;
 };
 
 export type Wallet = {
   id: string;
   name: string;
   balance: number;
-  currency: string;
-  type: 'Admin' | 'Organization' | 'Beneficiary';
+  type: 'Treasury' | 'Relief Partner';
 };
+
+export type TransactionCategory = 'Food' | 'Shelter' | 'Medical' | 'Transport' | 'Other';
+export type TransactionType = 'Donation' | 'Distribution' | 'Spend' | 'Redemption';
+
 
 export type Transaction = {
   id: string;
   date: string;
-  beneficiary: string;
-  beneficiaryId: string;
+  from: string;
+  to: string;
   amount: number;
-  currency: string;
-  category: 'Food' | 'Shelter' | 'Medical' | 'Transport' | 'Other';
+  type: TransactionType;
+  category?: TransactionCategory;
   status: 'Completed' | 'Pending' | 'Failed';
 };

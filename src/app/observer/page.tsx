@@ -11,80 +11,10 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import type { Transaction } from '@/lib/types';
-import { useEffect, useState } from 'react';
-
-const initialTransactions: Transaction[] = [
-  {
-    id: 'txn_1',
-    date: new Date(Date.now() - 1 * 60 * 1000).toISOString(),
-    beneficiary: 'Maria Garcia',
-    beneficiaryId: '...a1b2',
-    amount: 25.5,
-    currency: 'USD',
-    category: 'Food',
-    status: 'Completed',
-  },
-  {
-    id: 'txn_2',
-    date: new Date(Date.now() - 3 * 60 * 1000).toISOString(),
-    beneficiary: 'John Smith',
-    beneficiaryId: '...c3d4',
-    amount: 50.0,
-    currency: 'USD',
-    category: 'Medical',
-    status: 'Completed',
-  },
-  {
-    id: 'txn_3',
-    date: new Date(Date.now() - 5 * 60 * 1000).toISOString(),
-    beneficiary: 'Aisha Khan',
-    beneficiaryId: '...e5f6',
-    amount: 75.0,
-    currency: 'USD',
-    category: 'Shelter',
-    status: 'Completed',
-  },
-  {
-    id: 'txn_4',
-    date: new Date(Date.now() - 8 * 60 * 1000).toISOString(),
-    beneficiary: 'David Chen',
-    beneficiaryId: '...g7h8',
-    amount: 15.75,
-    currency: 'USD',
-    category: 'Food',
-    status: 'Completed',
-  },
-];
-
-const names = [
-  'Fatima Al-Sayed', 'Kenji Tanaka', 'Priya Singh', 'Carlos Gomez', 'Nia Adebayo'
-];
-const categories: Transaction['category'][] = ['Food', 'Medical', 'Shelter', 'Transport', 'Other'];
-
-function createNewTransaction(id: number): Transaction {
-  return {
-    id: `txn_${Date.now()}_${id}`,
-    date: new Date().toISOString(),
-    beneficiary: names[Math.floor(Math.random() * names.length)],
-    beneficiaryId: `...${Math.random().toString(16).substring(2, 6)}`,
-    amount: parseFloat((Math.random() * 100 + 10).toFixed(2)),
-    currency: 'USD',
-    category: categories[Math.floor(Math.random() * categories.length)],
-    status: 'Completed',
-  };
-}
+import { useTransactions } from '@/context/TransactionContext';
 
 function ObserverDashboard() {
-  const [transactions, setTransactions] = useState<Transaction[]>(initialTransactions);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTransactions(prev => [createNewTransaction(prev.length + 1), ...prev.slice(0, 19)]);
-    }, 3000); // Add a new transaction every 3 seconds
-
-    return () => clearInterval(interval);
-  }, []);
+  const { transactions } = useTransactions();
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -105,8 +35,10 @@ function ObserverDashboard() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Time</TableHead>
-                  <TableHead>Beneficiary</TableHead>
+                  <TableHead>From</TableHead>
+                  <TableHead>To</TableHead>
                   <TableHead>Amount</TableHead>
+                  <TableHead>Type</TableHead>
                   <TableHead>Category</TableHead>
                 </TableRow>
               </TableHeader>
@@ -116,7 +48,8 @@ function ObserverDashboard() {
                     <TableCell>
                       {new Date(tx.date).toLocaleTimeString()}
                     </TableCell>
-                    <TableCell>{tx.beneficiary}</TableCell>
+                    <TableCell>{tx.from}</TableCell>
+                    <TableCell>{tx.to}</TableCell>
                     <TableCell>
                       {new Intl.NumberFormat('en-US', {
                         style: 'currency',
@@ -124,15 +57,25 @@ function ObserverDashboard() {
                       }).format(tx.amount)}
                     </TableCell>
                     <TableCell>
-                      <Badge 
+                       <Badge variant="secondary">{tx.type}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {tx.category && <Badge
                         variant="outline"
                         className="border-primary/50 text-primary bg-primary/10"
                       >
                         {tx.category}
-                      </Badge>
+                      </Badge>}
                     </TableCell>
                   </TableRow>
                 ))}
+                 {transactions.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">
+                        No transactions recorded yet.
+                      </TableCell>
+                    </TableRow>
+                  )}
               </TableBody>
             </Table>
           </CardContent>
@@ -142,4 +85,4 @@ function ObserverDashboard() {
   );
 }
 
-export default withAuth(ObserverDashboard, ['Public Observer']);
+export default withAuth(ObserverDashboard, ['Public Observer', 'Admin']);

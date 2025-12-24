@@ -1,11 +1,23 @@
 'use client';
 import withAuth from '@/components/auth/withAuth';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { CheckCircle, PackageCheck, CircleDollarSign, List } from 'lucide-react';
+import { CheckCircle, PackageCheck, CircleDollarSign, List, Wallet } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
-
+import { useTransactions } from '@/context/TransactionContext';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 
 function AdminDashboard() {
+  const { wallets, transactions } = useTransactions();
+  const treasury = wallets.find(w => w.type === 'Treasury');
+
   return (
     <div className="flex flex-col min-h-screen">
       <Header pageTitle="Admin Command Center" />
@@ -14,14 +26,19 @@ function AdminDashboard() {
           <Card className="bg-card/60 backdrop-blur-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                Verify Beneficiaries
+                Treasury Balance
               </CardTitle>
-              <CheckCircle className="h-4 w-4 text-muted-foreground" />
+              <Wallet className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">1,205</div>
+              <div className="text-2xl font-bold">
+                 {new Intl.NumberFormat('en-US', {
+                  style: 'currency',
+                  currency: 'USD',
+                }).format(treasury?.balance ?? 0)}
+              </div>
               <p className="text-xs text-muted-foreground">
-                Pending approvals
+                Total funds available to distribute
               </p>
             </CardContent>
           </Card>
@@ -33,13 +50,13 @@ function AdminDashboard() {
               <PackageCheck className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">89</div>
+              <div className="text-2xl font-bold">3 Partners</div>
               <p className="text-xs text-muted-foreground">
-                New applications
+                Are currently active
               </p>
             </CardContent>
           </Card>
-          <Card className="bg-card/60 backdrop-blur-sm">
+           <Card className="bg-card/60 backdrop-blur-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
                 Distribute Relief Funds
@@ -47,27 +64,74 @@ function AdminDashboard() {
               <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">$1.5M</div>
+              <div className="text-2xl font-bold">Distribute</div>
               <p className="text-xs text-muted-foreground">
-                Ready to distribute
+                Send funds to beneficiaries
               </p>
             </CardContent>
           </Card>
           <Card className="bg-card/60 backdrop-blur-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                Relief Activity
+                Verify Beneficiaries
               </CardTitle>
-              <List className="h-4 w-4 text-muted-foreground" />
+              <CheckCircle className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">1,034,923</div>
+              <div className="text-2xl font-bold">Approve</div>
               <p className="text-xs text-muted-foreground">
-                Total relief transactions
+                New beneficiaries
               </p>
             </CardContent>
           </Card>
         </div>
+        <Card className="bg-card/60 backdrop-blur-sm mt-6">
+          <CardHeader>
+            <CardTitle>Full Transaction Ledger</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Time</TableHead>
+                  <TableHead>From</TableHead>
+                  <TableHead>To</TableHead>
+                  <TableHead>Amount</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Category</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {transactions.slice(0,10).map((tx) => (
+                  <TableRow key={tx.id}>
+                    <TableCell>
+                      {new Date(tx.date).toLocaleTimeString()}
+                    </TableCell>
+                    <TableCell>{tx.from}</TableCell>
+                    <TableCell>{tx.to}</TableCell>
+                    <TableCell>
+                      {new Intl.NumberFormat('en-US', {
+                        style: 'currency',
+                        currency: 'USD',
+                      }).format(tx.amount)}
+                    </TableCell>
+                    <TableCell>
+                       <Badge variant="secondary">{tx.type}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      {tx.category && <Badge
+                        variant="outline"
+                        className="border-primary/50 text-primary bg-primary/10"
+                      >
+                        {tx.category}
+                      </Badge>}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
       </main>
     </div>
   );

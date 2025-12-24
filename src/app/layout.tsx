@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { AuthProvider } from '@/context/AuthContext';
+import { TransactionProvider } from '@/context/TransactionContext';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
@@ -26,8 +27,10 @@ export default function RootLayout({
       </head>
       <body className="font-body antialiased bg-gradient-to-br from-[#0a1041] to-[#1a5a4f] text-foreground">
         <AuthProvider>
-          {children}
-          <Toaster />
+          <TransactionProvider>
+            {children}
+            <Toaster />
+          </TransactionProvider>
         </AuthProvider>
       </body>
     </html>
