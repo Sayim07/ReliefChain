@@ -7,10 +7,10 @@ import { Header } from '@/components/layout/Header';
 function ReliefPartnerDashboard() {
   return (
     <div className="flex flex-col min-h-screen">
-      <Header pageTitle="Relief Partner Dashboard" />
-      <main className="flex-1 p-6 bg-background">
+      <Header pageTitle="Relief Partner Terminal" />
+      <main className="flex-1 p-4 sm:p-6 bg-transparent">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <Card>
+          <Card className="bg-card/60 backdrop-blur-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Accept ReliefUSD</CardTitle>
               <Scan className="h-4 w-4 text-muted-foreground" />
@@ -22,7 +22,7 @@ function ReliefPartnerDashboard() {
               </p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="bg-card/60 backdrop-blur-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Received Payments</CardTitle>
               <History className="h-4 w-4 text-muted-foreground" />
@@ -34,7 +34,7 @@ function ReliefPartnerDashboard() {
               </p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="bg-card/60 backdrop-blur-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Redeem Funds</CardTitle>
               <Banknote className="h-4 w-4 text-muted-foreground" />

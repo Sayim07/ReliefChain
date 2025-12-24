@@ -24,7 +24,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="font-body antialiased">
+      <body className="font-body antialiased bg-gradient-to-br from-[#0a1041] to-[#1a5a4f] text-foreground">
         <AuthProvider>
           {children}
           <Toaster />
