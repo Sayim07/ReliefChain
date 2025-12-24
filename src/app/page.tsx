@@ -58,8 +58,11 @@ export default function EntryPage() {
   useEffect(() => {
     if (user) {
       let path = user.role.toLowerCase().replace(' ', '-');
-      if (path === 'relief-partner') {
+       if (path === 'relief-partner') {
         path = 'partner';
+      }
+       if (path === 'public-observer') {
+        path = 'observer';
       }
       router.push(`/${path}`);
     }
