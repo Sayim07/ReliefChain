@@ -1,4 +1,4 @@
-export type UserRole = 'Admin' | 'Donor' | 'Beneficiary' | 'Merchant';
+export type UserRole = 'Admin' | 'Donor' | 'Beneficiary' | 'Relief Partner' | 'Public Observer';
 
 export type User = {
   name: string;

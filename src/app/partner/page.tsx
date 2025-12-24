@@ -4,10 +4,10 @@ import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Scan, History, Banknote } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 
-function MerchantDashboard() {
+function ReliefPartnerDashboard() {
   return (
     <div className="flex flex-col min-h-screen">
-      <Header pageTitle="Merchant Dashboard" />
+      <Header pageTitle="Relief Partner Dashboard" />
       <main className="flex-1 p-6 bg-background">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <Card>
@@ -52,4 +52,4 @@ function MerchantDashboard() {
   );
 }
 
-export default withAuth(MerchantDashboard, ['Merchant']);
+export default withAuth(ReliefPartnerDashboard, ['Relief Partner']);

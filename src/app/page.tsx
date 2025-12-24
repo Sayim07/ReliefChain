@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Blocks } from 'lucide-react';
 import type { UserRole } from '@/lib/types';
 
-const roles: UserRole[] = ['Admin', 'Donor', 'Beneficiary', 'Merchant'];
+const roles: UserRole[] = ['Admin', 'Donor', 'Beneficiary', 'Relief Partner', 'Public Observer'];
 
 export default function EntryPage() {
   const [name, setName] = useState('');
@@ -32,7 +32,8 @@ export default function EntryPage() {
 
   useEffect(() => {
     if (user) {
-      router.push(`/${user.role.toLowerCase()}`);
+      const path = user.role === 'Relief Partner' ? 'partner' : user.role.toLowerCase();
+      router.push(`/${path}`);
     }
   }, [user, router]);
 

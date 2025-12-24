@@ -40,7 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Could not access localStorage', error);
     }
     setUser(userToLogin);
-    router.push(`/${role.toLowerCase()}`);
+    const path = role === 'Relief Partner' ? 'partner' : role.toLowerCase();
+    router.push(`/${path}`);
   };
 
   const logout = () => {
