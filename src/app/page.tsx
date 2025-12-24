@@ -57,8 +57,11 @@ export default function EntryPage() {
 
   useEffect(() => {
     if (user) {
-      const path = user.role.toLowerCase().replace(' ', '-');
-      router.push(`/${path === 'relief-partner' ? 'partner' : path}`);
+      let path = user.role.toLowerCase().replace(' ', '-');
+      if (path === 'relief-partner') {
+        path = 'partner';
+      }
+      router.push(`/${path}`);
     }
   }, [user, router]);
 
@@ -72,6 +75,7 @@ export default function EntryPage() {
   };
 
   const handleRoleSelect = (role: UserRole) => {
+    if (!name.trim()) return;
     setSelectedRole(role);
   };
 
