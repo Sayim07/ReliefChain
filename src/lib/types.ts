@@ -1,10 +1,8 @@
-export type UserRole = 'Admin' | 'Public Auditor' | 'Standard';
+export type UserRole = 'Admin' | 'Donor' | 'Beneficiary' | 'Merchant';
 
 export type User = {
   name: string;
-  email: string;
   role: UserRole;
-  avatar: string;
 };
 
 export type Wallet = {

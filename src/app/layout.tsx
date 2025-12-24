@@ -4,7 +4,7 @@ import { AuthProvider } from '@/context/AuthContext';
 import { Toaster } from '@/components/ui/toaster';
 
 export const metadata: Metadata = {
-  title: 'ReliefChain Dashboard',
+  title: 'ReliefChain',
   description:
     'A blockchain-based stablecoin system for transparent, fast, and controlled disaster relief fund distribution.',
 };

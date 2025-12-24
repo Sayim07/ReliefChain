@@ -1,27 +1,97 @@
-import DashboardLayout from '@/components/layout/DashboardLayout';
-import WalletBalanceCard from '@/components/dashboard/WalletBalanceCard';
-import TransactionSimulation from '@/components/dashboard/TransactionSimulation';
-import RecentTransactions from '@/components/dashboard/RecentTransactions';
-import { wallets } from '@/lib/data';
+'use client';
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { Button } from '@/components/ui/button';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Blocks } from 'lucide-react';
+import type { UserRole } from '@/lib/types';
 
-export default function Home() {
+const roles: UserRole[] = ['Admin', 'Donor', 'Beneficiary', 'Merchant'];
+
+export default function EntryPage() {
+  const [name, setName] = useState('');
+  const [role, setRole] = useState<UserRole>('Beneficiary');
+  const { user, login } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (user) {
+      router.push(`/${user.role.toLowerCase()}`);
+    }
+  }, [user, router]);
+
+  const handleEnter = () => {
+    if (name.trim() && role) {
+      login(name.trim(), role);
+    }
+  };
+
+  // Prevent rendering the form if the user is already logged in and redirection is in progress
+  if (user) {
+    return null;
+  }
+
   return (
-    <DashboardLayout>
-      <div className="space-y-6">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {wallets.map(wallet => (
-            <WalletBalanceCard key={wallet.id} wallet={wallet} />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
-          <div className="lg:col-span-3">
-            <RecentTransactions />
+    <div className="flex min-h-screen items-center justify-center bg-background p-4">
+      <Card className="w-full max-w-sm shadow-2xl">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
+            <Blocks className="h-8 w-8 text-primary" />
           </div>
-          <div className="lg:col-span-2">
-            <TransactionSimulation />
+          <CardTitle className="text-3xl font-bold">ReliefChain</CardTitle>
+          <CardDescription>Transparent Disaster Relief</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-6">
+            <div className="space-y-2">
+              <Label htmlFor="name">Your Name</Label>
+              <Input
+                id="name"
+                placeholder="Enter your name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="role-select">Select Your Role</Label>
+              <Select
+                onValueChange={(value: UserRole) => setRole(value)}
+                defaultValue={role}
+              >
+                <SelectTrigger id="role-select" className="w-full">
+                  <SelectValue placeholder="Select a role" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <Button onClick={handleEnter} className="w-full" disabled={!name.trim()}>
+              Enter ReliefChain
+            </Button>
           </div>
-        </div>
-      </div>
-    </DashboardLayout>
+        </CardContent>
+      </Card>
+    </div>
   );
 }
