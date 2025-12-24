@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 interface TransactionContextType {
   transactions: Transaction[];
   wallets: Wallet[];
+  loading: boolean;
   addTransaction: (transactionData: Omit<Transaction, 'id' | 'date' | 'status'>) => void;
   getWalletByName: (name: string) => Wallet | undefined;
 }
@@ -30,7 +31,8 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const { toast } = useToast();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [wallets, setWallets] = useState<Wallet[]>(initialWallets);
+  const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [loading, setLoading] = useState(true);
 
   // Load state from localStorage on mount
   useEffect(() => {
@@ -47,25 +49,31 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       }
     } catch (error) {
       console.error("Failed to read from localStorage", error);
+    } finally {
+        setLoading(false);
     }
   }, []);
 
   // Persist state to localStorage whenever it changes
   useEffect(() => {
-    try {
-      localStorage.setItem('reliefchain-transactions', JSON.stringify(transactions));
-    } catch (error) {
-      console.error("Failed to write transactions to localStorage", error);
+    if (!loading) {
+        try {
+            localStorage.setItem('reliefchain-transactions', JSON.stringify(transactions));
+        } catch (error) {
+            console.error("Failed to write transactions to localStorage", error);
+        }
     }
-  }, [transactions]);
+  }, [transactions, loading]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('reliefchain-wallets', JSON.stringify(wallets));
-    } catch (error) {
-      console.error("Failed to write wallets to localStorage", error);
+    if (!loading) {
+        try {
+            localStorage.setItem('reliefchain-wallets', JSON.stringify(wallets));
+        } catch (error) {
+            console.error("Failed to write wallets to localStorage", error);
+        }
     }
-  }, [wallets]);
+  }, [wallets, loading]);
 
 
   const getWalletByName = useCallback((name: string) => {
@@ -149,7 +157,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
   }, [user, toast]);
 
 
-  const value = { transactions, wallets, addTransaction, getWalletByName };
+  const value = { transactions, wallets, loading, addTransaction, getWalletByName };
 
   return (
     <TransactionContext.Provider value={value}>

@@ -13,9 +13,75 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function AdminDashboard() {
-  const { wallets, transactions } = useTransactions();
+  const { wallets, transactions, loading } = useTransactions();
+  
+  if (loading) {
+    return (
+       <div className="flex flex-col min-h-screen">
+        <Header pageTitle="Admin Command Center" />
+        <main className="flex-1 p-4 sm:p-6 bg-transparent">
+           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+              <Card className="bg-card/60 backdrop-blur-sm">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Treasury Balance</CardTitle>
+                      <Wallet className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                      <Skeleton className="h-8 w-3/4" />
+                      <Skeleton className="h-4 w-1/2 mt-2" />
+                  </CardContent>
+              </Card>
+               <Card className="bg-card/60 backdrop-blur-sm">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Approve Relief Partners</CardTitle>
+                      <PackageCheck className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                      <Skeleton className="h-8 w-1/2" />
+                      <Skeleton className="h-4 w-3/4 mt-2" />
+                  </CardContent>
+              </Card>
+              <Card className="bg-card/60 backdrop-blur-sm">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Distribute Relief Funds</CardTitle>
+                      <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                     <Skeleton className="h-8 w-1/2" />
+                      <Skeleton className="h-4 w-3/4 mt-2" />
+                  </CardContent>
+              </Card>
+               <Card className="bg-card/60 backdrop-blur-sm">
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Verify Beneficiaries</CardTitle>
+                      <CheckCircle className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                       <Skeleton className="h-8 w-1/2" />
+                      <Skeleton className="h-4 w-3/4 mt-2" />
+                  </CardContent>
+              </Card>
+           </div>
+            <Card className="bg-card/60 backdrop-blur-sm mt-6">
+                <CardHeader>
+                    <CardTitle>Full Transaction Ledger</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-4">
+                        {[...Array(5)].map((_, i) => (
+                            <Skeleton key={i} className="h-10 w-full" />
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+        </main>
+      </div>
+    )
+  }
+
   const treasury = wallets.find(w => w.type === 'Treasury');
 
   return (
