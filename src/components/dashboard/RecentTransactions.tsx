@@ -51,10 +51,11 @@ export default function RecentTransactions() {
                 -
                 {new Intl.NumberFormat('en-US', {
                   style: 'currency',
-                  currency: tx.currency,
+                  currency: 'USD',
                   minimumFractionDigits: 0,
                   maximumFractionDigits: 0,
-                }).format(tx.amount)}
+                }).format(tx.amount)}{' '}
+                <span className="text-xs text-muted-foreground">USDC</span>
               </div>
               <div className="text-xs font-normal text-muted-foreground">
                 <Badge

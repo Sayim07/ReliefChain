@@ -68,8 +68,9 @@ export default function TransactionHistoryTable({
                   <TableCell className="text-right">
                     {new Intl.NumberFormat('en-US', {
                       style: 'currency',
-                      currency: tx.currency,
-                    }).format(tx.amount)}
+                      currency: 'USD',
+                    }).format(tx.amount)}{' '}
+                    <span className="text-xs text-muted-foreground">USDC</span>
                   </TableCell>
                   <TableCell className="hidden sm:table-cell text-center">
                     <Badge

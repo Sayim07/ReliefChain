@@ -67,7 +67,7 @@ export default function TransactionSimulation() {
           </Select>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="amount">Amount (USDC)</Label>
+          <Label htmlFor="amount">Amount (USD)</Label>
           <Input
             id="amount"
             type="number"
@@ -81,7 +81,7 @@ export default function TransactionSimulation() {
             <Zap className="mr-3 h-5 w-5 flex-shrink-0 text-primary" />
             <div>
               <p className="font-semibold">
-                Estimated Fee: {estimatedFee.toFixed(4)} USDC
+                Estimated Fee: {estimatedFee.toFixed(4)} USD
               </p>
               <p className="text-xs text-muted-foreground">
                 Includes estimated L1 and L2 network fees based on amount.

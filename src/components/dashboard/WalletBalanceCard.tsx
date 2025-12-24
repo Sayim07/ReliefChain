@@ -19,8 +19,9 @@ export default function WalletBalanceCard({ wallet }: { wallet: Wallet }) {
         <div className="text-2xl font-bold">
           {new Intl.NumberFormat('en-US', {
             style: 'currency',
-            currency: wallet.currency,
-          }).format(wallet.balance)}
+            currency: 'USD',
+          }).format(wallet.balance)}{' '}
+          <span className="text-sm text-muted-foreground">USDC</span>
         </div>
         <p className="text-xs text-muted-foreground">{wallet.type} Wallet</p>
       </CardContent>
