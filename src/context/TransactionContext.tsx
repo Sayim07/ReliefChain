@@ -1,49 +1,35 @@
 'use client';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import type { Transaction, Wallet, User } from '@/lib/types';
-import { useAuth } from './AuthContext';
+import type { Transaction, Wallet, UserRole } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
-// Define the shape of the context state
+const DONOR_INITIAL_BALANCE = 10000;
+
 interface TransactionContextType {
   transactions: Transaction[];
   wallets: Wallet[];
-  users: User[];
   loading: boolean;
-  addTransaction: (transactionData: Omit<Transaction, 'id' | 'date' | 'status'>) => void;
-  getWalletByName: (name: string) => Wallet | undefined;
+  addTransaction: (transactionData: Omit<Transaction, 'id' | 'date' | 'status' | 'from' | 'to'>) => void;
+  getWalletById: (id: string) => Wallet | undefined;
+  createWallet: (name: string, role: UserRole) => Wallet;
 }
 
-// Create the context
 const TransactionContext = createContext<TransactionContextType | undefined>(undefined);
 
-// Initial Data - wallets for system entities, users are now dynamic
+// Initial Data - pre-defined system wallets
 const initialWallets: Wallet[] = [
-  { id: 'treasury', name: 'ReliefChain Treasury', balance: 100000, type: 'Treasury' },
-  { id: 'partner-grocery-store', name: 'General Grocery Store', balance: 0, type: 'Relief Partner'},
-  { id: 'partner-city-hospital', name: 'City Hospital', balance: 0, type: 'Relief Partner'},
-  { id: 'partner-safe-shelter', name: 'Safe Haven Shelter', balance: 0, type: 'Relief Partner'},
+  { id: 'admin-sayim', name: 'Sayim (Treasury)', balance: 1000000, role: 'Admin' },
+  { id: 'partner-grocery-store', name: 'General Grocery Store', balance: 0, role: 'Relief Partner'},
+  { id: 'partner-city-hospital', name: 'City Hospital', balance: 0, role: 'Relief Partner'},
+  { id: 'partner-safe-shelter', name: 'Safe Haven Shelter', balance: 0, role: 'Relief Partner'},
+  { id: 'observer-isha', name: 'Isha', balance: 0, role: 'Public Observer' },
 ];
 
-const getInitialUsers = (): User[] => {
-   if (typeof window === 'undefined') return [];
-  try {
-    const storedUsers = localStorage.getItem('reliefchain-users');
-    return storedUsers ? JSON.parse(storedUsers) : [];
-  } catch {
-    return [];
-  }
-}
-
-
-// Create the provider component
 export function TransactionProvider({ children }: { children: ReactNode }) {
-  const { user: authUser } = useAuth();
   const { toast } = useToast();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [wallets, setWallets] = useState<Wallet[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Load state from localStorage on mount
@@ -55,139 +41,127 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       const storedWallets = localStorage.getItem('reliefchain-wallets');
       setWallets(storedWallets ? JSON.parse(storedWallets) : initialWallets);
 
-      const storedUsers = localStorage.getItem('reliefchain-users');
-      setUsers(storedUsers ? JSON.parse(storedUsers) : [])
-
     } catch (error) {
       console.error("Failed to read from localStorage", error);
+      // If reading fails, set to initial state
+      setWallets(initialWallets);
+      setTransactions([]);
     } finally {
         setLoading(false);
     }
   }, []);
   
-  // This effect will re-sync the users state if it's updated elsewhere (e.g. AuthContext)
-  // This is crucial for the "live" update feel.
-  useEffect(() => {
-    const handleStorageChange = () => {
-       const storedUsers = localStorage.getItem('reliefchain-users');
-       if (storedUsers) {
-         setUsers(JSON.parse(storedUsers));
-       }
-        const storedWallets = localStorage.getItem('reliefchain-wallets');
-       if (storedWallets) {
-         setWallets(JSON.parse(storedWallets));
-       }
-    };
-    window.addEventListener('storage', handleStorageChange);
-    return () => {
-      window.removeEventListener('storage', handleStorageChange);
-    };
-  }, []);
-
-
   // Persist state to localStorage whenever it changes
   useEffect(() => {
     if (loading) return;
     try {
         localStorage.setItem('reliefchain-transactions', JSON.stringify(transactions));
         localStorage.setItem('reliefchain-wallets', JSON.stringify(wallets));
-        localStorage.setItem('reliefchain-users', JSON.stringify(users));
-        
-        // Also update the currently logged-in user's data in their specific storage item
-        // to keep the header balance consistent.
-        if (authUser) {
-            const currentAuthUserData = users.find(u => u.id === authUser.id);
-            if (currentAuthUserData) {
-                // To prevent race conditions, merge with existing stored user data
-                const existingStoredUser = JSON.parse(localStorage.getItem('reliefchain-user') || '{}');
-                const updatedStoredUser = { ...existingStoredUser, ...currentAuthUserData };
-                localStorage.setItem('reliefchain-user', JSON.stringify(updatedStoredUser));
-            }
-        }
-
     } catch (error) {
         console.error("Failed to write to localStorage", error);
     }
-  }, [transactions, wallets, users, loading, authUser]);
+  }, [transactions, wallets, loading]);
 
 
-  const getWalletByName = useCallback((name: string) => {
-    return wallets.find(w => w.name === name);
+  const getWalletById = useCallback((id: string) => {
+    return wallets.find(w => w.id === id);
   }, [wallets]);
+  
+  const createWallet = useCallback((name: string, role: UserRole): Wallet => {
+    const newWallet: Wallet = {
+      id: `${role.toLowerCase().replace(' ','-')}-${name.toLowerCase()}-${Date.now()}`,
+      name,
+      role,
+      balance: role === 'Donor' ? DONOR_INITIAL_BALANCE : 0
+    };
+    
+    setWallets(prevWallets => {
+      const newWallets = [...prevWallets, newWallet];
+      
+      if (newWallet.role === 'Donor' && newWallet.balance > 0) {
+         const newTransaction: Transaction = {
+          id: `txn_${Date.now()}`,
+          date: new Date().toISOString(),
+          fromId: 'system',
+          toId: newWallet.id,
+          amount: newWallet.balance,
+          type: 'Dummy Refill',
+          status: 'Completed'
+        };
+        setTransactions(prevTxs => [newTransaction, ...prevTxs]);
+      }
+      
+      return newWallets;
+    });
+
+    return newWallet;
+
+  }, []);
 
 
-  const addTransaction = useCallback((transactionData: Omit<Transaction, 'id' | 'date' | 'status'>) => {
-    if (!authUser) {
-      toast({ variant: 'destructive', title: 'Authentication Error', description: 'You must be logged in to perform a transaction.' });
-      return;
+  const addTransaction = useCallback((transactionData: Omit<Transaction, 'id' | 'date' | 'status' | 'from' | 'to'>) => {
+    const fromWallet = getWalletById(transactionData.fromId);
+    const toWallet = getWalletById(transactionData.toId);
+    
+    if (transactionData.fromId !== 'system' && !fromWallet) {
+        toast({ title: 'Transaction Failed', description: `Sender wallet not found.`, variant: 'destructive' });
+        return;
     }
-
+     if (!toWallet) {
+        toast({ title: 'Transaction Failed', description: `Recipient wallet not found.`, variant: 'destructive' });
+        return;
+    }
+    
     const newTransaction: Transaction = {
-      ...transactionData,
       id: `txn_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
       date: new Date().toISOString(),
       status: 'Completed',
+      ...transactionData,
     };
 
     let isValid = true;
-    let newWallets = [...wallets];
-    let newUsers = [...users];
-
-    // Find participants in the dynamic lists
-    let fromWallet = newWallets.find(w => w.id === newTransaction.fromId);
-    let toWallet = newWallets.find(w => w.id === newTransaction.toId);
-    let fromUser = newUsers.find(u => u.id === newTransaction.fromId);
-    let toUser = newUsers.find(u => u.id === newTransaction.toId);
     
-    // --- Debit Logic ---
-    if (fromWallet) {
-        if (fromWallet.balance < newTransaction.amount) {
-            toast({ title: 'Transaction Failed', description: `Insufficient funds in ${fromWallet.name}.`, variant: 'destructive' });
-            isValid = false;
-        } else {
-            fromWallet.balance -= newTransaction.amount;
-        }
-    } else if (fromUser) {
-        if (fromUser.balance < newTransaction.amount) {
-            toast({ title: 'Transaction Failed', description: 'Insufficient funds.', variant: 'destructive' });
-            isValid = false;
-        } else {
-            fromUser.balance -= newTransaction.amount;
-        }
-    } else {
-        toast({ title: 'Transaction Failed', description: `Sender ${newTransaction.from} not found.`, variant: 'destructive' });
-        isValid = false;
-    }
+    setWallets(currentWallets => {
+      const newWallets = currentWallets.map(w => ({...w}));
+      
+      const fromWalletIndex = newWallets.findIndex(w => w.id === newTransaction.fromId);
+      const toWalletIndex = newWallets.findIndex(w => w.id === newTransaction.toId);
 
-    if (!isValid) return;
+      // --- Debit Logic ---
+      if (fromWalletIndex > -1) {
+          if (newWallets[fromWalletIndex].balance < newTransaction.amount) {
+              toast({ title: 'Transaction Failed', description: `Insufficient funds in ${newWallets[fromWalletIndex].name}.`, variant: 'destructive' });
+              isValid = false;
+          } else {
+              newWallets[fromWalletIndex].balance -= newTransaction.amount;
+          }
+      } else if (newTransaction.fromId !== 'system') {
+          toast({ title: 'Transaction Failed', description: `Sender not found.`, variant: 'destructive' });
+          isValid = false;
+      }
 
-     // --- Credit Logic ---
-    if (toWallet) {
-        toWallet.balance += newTransaction.amount;
-    } else if (toUser) {
-        toUser.balance += newTransaction.amount;
-    } else {
-        // This case should ideally not be hit if UI restricts selections properly,
-        // but it's a good fallback.
-        toast({ title: 'Transaction Failed', description: `Recipient ${newTransaction.to} not found.`, variant: 'destructive' });
-        isValid = false;
-    }
+      if (!isValid) return currentWallets;
 
-    if (isValid) {
+       // --- Credit Logic ---
+      if (toWalletIndex > -1) {
+          newWallets[toWalletIndex].balance += newTransaction.amount;
+      } else {
+          toast({ title: 'Transaction Failed', description: `Recipient not found.`, variant: 'destructive' });
+          isValid = false;
+      }
+      
+      if(isValid) {
         setTransactions(prev => [newTransaction, ...prev]);
-        setWallets(newWallets);
-        setUsers(newUsers);
+        return newWallets;
+      }
+      
+      return currentWallets;
+    });
 
-        toast({
-            title: 'Transaction Successful',
-            description: `${newTransaction.type} of ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(newTransaction.amount)} completed.`,
-        });
-    }
-
-  }, [authUser, toast, wallets, users]);
+  }, [getWalletById, toast]);
 
 
-  const value = { transactions, wallets, users, loading, addTransaction, getWalletByName };
+  const value = { transactions, wallets, loading, addTransaction, getWalletById, createWallet };
 
   return (
     <TransactionContext.Provider value={value}>

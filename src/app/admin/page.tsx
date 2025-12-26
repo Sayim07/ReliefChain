@@ -1,7 +1,7 @@
 'use client';
 import withAuth from '@/components/auth/withAuth';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
-import { CheckCircle, PackageCheck, CircleDollarSign, List, Wallet, Send } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { CircleDollarSign, Wallet, Send, UserCheck } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { useTransactions } from '@/context/TransactionContext';
 import {
@@ -19,21 +19,23 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
+import type { Wallet as WalletType } from '@/lib/types';
+
 
 function AdminDashboard() {
-  const { wallets, users, transactions, loading, addTransaction } = useTransactions();
+  const { wallets, transactions, loading, addTransaction, getWalletById } = useTransactions();
   const { toast } = useToast();
   
   const [amount, setAmount] = useState('');
   const [beneficiaryId, setBeneficiaryId] = useState('');
 
-  const beneficiaries = useMemo(() => users.filter(u => u.role === 'Beneficiary'), [users]);
-  const reliefPartners = useMemo(() => users.filter(u => u.role === 'Relief Partner'), [users]);
+  const beneficiaries = useMemo(() => wallets.filter(w => w.role === 'Beneficiary'), [wallets]);
+  const reliefPartners = useMemo(() => wallets.filter(w => w.role === 'Relief Partner'), [wallets]);
+  const treasury = useMemo(() => wallets.find(w => w.role === 'Admin'), [wallets]);
 
   const handleDistribution = () => {
     const distributionAmount = parseFloat(amount);
-    const treasury = wallets.find(w => w.type === 'Treasury');
-    const beneficiary = users.find(u => u.id === beneficiaryId);
+    const beneficiary = getWalletById(beneficiaryId);
 
     if (!treasury) {
       toast({ variant: 'destructive', title: 'System Error', description: 'Treasury wallet not found.' });
@@ -49,13 +51,16 @@ function AdminDashboard() {
     }
 
     addTransaction({
-      from: treasury.name,
       fromId: treasury.id,
-      to: beneficiary.name,
       toId: beneficiary.id,
       amount: distributionAmount,
       type: 'Distribution',
       category: 'Relief'
+    });
+    
+    toast({
+      title: 'Funds Distributed',
+      description: `${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(distributionAmount)} sent to ${beneficiary.name}.`
     });
 
     setAmount('');
@@ -66,7 +71,7 @@ function AdminDashboard() {
   if (loading) {
     return (
        <div className="flex flex-col min-h-screen">
-        <Header pageTitle="Admin Command Center" />
+        <Header pageTitle="Mission Control" />
         <main className="flex-1 p-4 sm:p-6 bg-transparent">
            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
               <Card className="bg-card/60 backdrop-blur-sm">
@@ -81,8 +86,8 @@ function AdminDashboard() {
               </Card>
                <Card className="bg-card/60 backdrop-blur-sm">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                      <CardTitle className="text-sm font-medium">Approve Relief Partners</CardTitle>
-                      <PackageCheck className="h-4 w-4 text-muted-foreground" />
+                      <CardTitle className="text-sm font-medium">Verified Relief Partners</CardTitle>
+                      <UserCheck className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
                       <Skeleton className="h-8 w-1/2" />
@@ -102,7 +107,7 @@ function AdminDashboard() {
            </div>
             <Card className="bg-card/60 backdrop-blur-sm mt-6">
                 <CardHeader>
-                    <CardTitle>Full Transaction Ledger</CardTitle>
+                    <CardTitle>Global Transaction Ledger</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
@@ -117,11 +122,11 @@ function AdminDashboard() {
     )
   }
 
-  const treasury = wallets.find(w => w.type === 'Treasury');
+  const getWalletName = (walletId: string) => getWalletById(walletId)?.name || 'Unknown';
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Header pageTitle="Admin Command Center" />
+      <Header pageTitle="Mission Control" />
       <main className="flex-1 p-4 sm:p-6 bg-transparent">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           <Card className="bg-card/60 backdrop-blur-sm">
@@ -146,9 +151,9 @@ function AdminDashboard() {
           <Card className="bg-card/60 backdrop-blur-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                Active Relief Partners
+                Verified Relief Partners
               </CardTitle>
-              <PackageCheck className="h-4 w-4 text-muted-foreground" />
+              <UserCheck className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{reliefPartners.length} Partners</div>
@@ -181,7 +186,7 @@ function AdminDashboard() {
                  onChange={e => setAmount(e.target.value)}
                  className="bg-background/50 md:col-span-1"
                 />
-                 <Button onClick={handleDistribution} className="flex items-center gap-2 md:col-span-1">
+                 <Button onClick={handleDistribution} className="flex items-center gap-2 md:col-span-1" disabled={!beneficiaryId || !amount}>
                     <Send /> Send Funds
                  </Button>
             </CardContent>
@@ -189,7 +194,7 @@ function AdminDashboard() {
         </div>
         <Card className="bg-card/60 backdrop-blur-sm mt-6">
           <CardHeader>
-            <CardTitle>Full Transaction Ledger</CardTitle>
+            <CardTitle>Global Transaction Ledger</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
@@ -209,8 +214,8 @@ function AdminDashboard() {
                     <TableCell>
                       {new Date(tx.date).toLocaleTimeString()}
                     </TableCell>
-                    <TableCell>{tx.from}</TableCell>
-                    <TableCell>{tx.to}</TableCell>
+                    <TableCell>{getWalletName(tx.fromId)}</TableCell>
+                    <TableCell>{getWalletName(tx.toId)}</TableCell>
                     <TableCell>
                       {new Intl.NumberFormat('en-US', {
                         style: 'currency',

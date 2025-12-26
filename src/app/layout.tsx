@@ -26,12 +26,12 @@ export default function RootLayout({
         />
       </head>
       <body className="font-body antialiased bg-gradient-to-br from-[#0a1041] to-[#1a5a4f] text-foreground">
-        <AuthProvider>
-          <TransactionProvider>
+        <TransactionProvider>
+          <AuthProvider>
             {children}
             <Toaster />
-          </TransactionProvider>
-        </AuthProvider>
+          </AuthProvider>
+        </TransactionProvider>
       </body>
     </html>
   );

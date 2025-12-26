@@ -4,8 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { useTransactions } from '@/context/TransactionContext';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
 import {
   Blocks,
   Shield,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import type { User, UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { Input } from '@/components/ui/input';
 
 
 const roles: {
@@ -52,39 +52,29 @@ const roles: {
 
 export default function EntryPage() {
   const [selectedName, setSelectedName] = useState('');
+  const [newName, setNewName] = useState('');
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [isEntering, setIsEntering] = useState(false);
   const { user, login } = useAuth();
-  const { users: allUsers, wallets } = useTransactions();
+  const { wallets } = useTransactions();
   const router = useRouter();
 
   const usersByRole = useMemo(() => {
-    // For "Relief Partner", we source from wallets, not users.
-    const partnersFromWallets = wallets
-      .filter(w => w.type === 'Relief Partner')
-      .map(w => ({ id: w.id, name: w.name, role: 'Relief Partner', balance: w.balance }));
-
-    const otherUsers = (allUsers || []).reduce((acc, u) => {
-      if (u.role === 'Relief Partner') return acc; // Exclude partners from the regular user list
-      if (!acc[u.role]) {
-        acc[u.role] = [];
+    return (wallets || []).reduce((acc, w) => {
+      if (!acc[w.role]) {
+        acc[w.role] = [];
       }
-      acc[u.role].push(u);
+      acc[w.role].push(w);
       return acc;
     }, {} as Record<UserRole, User[]>);
-    
-    return {
-      ...otherUsers,
-      'Relief Partner': partnersFromWallets,
-    };
 
-  }, [allUsers, wallets]);
+  }, [wallets]);
 
   useEffect(() => {
     if (user) {
       let path = user.role.toLowerCase().replace(' ', '-');
        if (path === 'public-observer') {
-        path = 'public-observer';
+        path = 'observer'; // Use /observer route
       } else if (path === 'relief-partner') {
         path = 'partner';
       }
@@ -93,21 +83,24 @@ export default function EntryPage() {
   }, [user, router]);
 
   const handleEnter = () => {
-    if (selectedName && selectedRole) {
+    const nameToLogin = selectedName || newName;
+    if (nameToLogin && selectedRole) {
       setIsEntering(true);
       setTimeout(() => {
-        login(selectedName, selectedRole);
+        login(nameToLogin, selectedRole);
       }, 1000); // Simulate network delay
     }
   };
 
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
-    setSelectedName(''); // Reset user selection when role changes
+    setSelectedName('');
+    setNewName('');
   };
   
   const handleUserSelect = (name: string) => {
     setSelectedName(name);
+    setNewName('');
   }
 
   if (user) {
@@ -120,6 +113,8 @@ export default function EntryPage() {
       </div>
     );
   }
+
+  const nameToEnter = selectedName || newName;
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center p-4">
@@ -166,10 +161,9 @@ export default function EntryPage() {
                  <div className="space-y-6 animate-fade-in max-w-md mx-auto">
                     <h2 className="text-2xl font-semibold text-white">Enter as {selectedRole}</h2>
                     
-                    {/* List of existing users */}
-                    {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 ? (
+                    {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 && (
                       <>
-                        <p className="text-white/60">Select an existing user to enter.</p>
+                        <p className="text-white/60">Select an existing user to enter, or create a new one.</p>
                         <div className="flex flex-wrap justify-center gap-3">
                           {usersByRole[selectedRole].map(u => (
                               <Button 
@@ -184,18 +178,32 @@ export default function EntryPage() {
                               </Button>
                           ))}
                         </div>
+                         <div className="flex items-center gap-2">
+                            <hr className="flex-grow border-white/20"/>
+                            <span className="text-white/60 text-sm">OR</span>
+                            <hr className="flex-grow border-white/20"/>
+                        </div>
                       </>
-                    ) : (
-                      <p className="text-white/60">There are no users available for the {selectedRole} role.</p>
                     )}
+
+                    <Input 
+                      type="text"
+                      placeholder={`Enter name for new ${selectedRole}`}
+                      value={newName}
+                      onChange={e => {
+                        setNewName(e.target.value);
+                        setSelectedName('');
+                      }}
+                      className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 text-center text-lg"
+                    />
                     
                     <div className="pt-4">
                         <Button
                             onClick={handleEnter}
                             className="w-full h-16 text-xl font-bold bg-gradient-to-r from-primary to-green-400 text-white shadow-lg shadow-primary/30 transition-all duration-300 hover:shadow-2xl hover:shadow-primary/50 hover:scale-105"
-                            disabled={isEntering || !selectedName}
+                            disabled={isEntering || !nameToEnter}
                         >
-                            {isEntering ? 'Entering...' : `Enter as ${selectedName}`}
+                            {isEntering ? 'Entering...' : `Enter as ${nameToEnter}`}
                         </Button>
                          <Button
                             variant="link"

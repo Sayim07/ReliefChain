@@ -4,20 +4,9 @@ import type { User, UserRole } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { useTransactions } from './TransactionContext';
 
-// This function now acts as the central user registry manager.
-const getRegisteredUsers = (): User[] => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const storedUsers = localStorage.getItem('reliefchain-users');
-    return storedUsers ? JSON.parse(storedUsers) : [];
-  } catch (error) {
-    console.error('Could not access localStorage for users', error);
-    return [];
-  }
-};
-
-const getRegisteredWallets = (): any[] => {
+const getWalletsFromStorage = (): any[] => {
   if (typeof window === 'undefined') return [];
   try {
     const storedWallets = localStorage.getItem('reliefchain-wallets');
@@ -37,11 +26,11 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const txContext = useTransactions();
 
   useEffect(() => {
     try {
@@ -56,45 +45,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, []);
+  
+   // Sync user data from transactions context
+  useEffect(() => {
+    if (user && txContext && !txContext.loading) {
+      const latestUserData = txContext.getWalletById(user.id);
+      if (latestUserData) {
+        // We need to check if balance is different to avoid infinite loops
+        if(user.balance !== latestUserData.balance) {
+          const updatedUser = { ...user, balance: latestUserData.balance };
+          setUser(updatedUser);
+          try {
+            localStorage.setItem('reliefchain-user', JSON.stringify(updatedUser));
+          } catch (e) {
+            console.error(e)
+          }
+        }
+      }
+    }
+  }, [txContext, user, txContext?.loading]);
 
   const login = (name: string, role: UserRole) => {
-    const allUsers = getRegisteredUsers();
-    const allWallets = getRegisteredWallets();
-    
-    let userToLogin : User | null = null;
-    
-    // For Relief Partners, they log into a pre-existing "wallet" entity.
-    // We find the corresponding user-like object from the wallets list.
-    if (role === 'Relief Partner') {
-        const partnerWallet = allWallets.find(w => w.name.toLowerCase() === name.toLowerCase() && w.type === 'Relief Partner');
-        if (partnerWallet) {
-            // Adapt the wallet object to look like a User for the session
-            userToLogin = {
-                id: partnerWallet.id,
-                name: partnerWallet.name,
-                role: 'Relief Partner',
-                balance: partnerWallet.balance,
-            };
-        } else {
-             // If a partner with that name doesn't exist in the predefined list, we don't allow login.
-            console.error(`Attempted to log in as non-existent Relief Partner: ${name}`);
-            // In a real app, you'd show an error toast here.
-            return;
-        }
+    const allWallets = getWalletsFromStorage();
+    let userToLogin: User | null = null;
+    let existingWallet = allWallets.find(w => w.name.toLowerCase() === name.toLowerCase() && w.role === role);
+
+    if (existingWallet) {
+      userToLogin = {
+        id: existingWallet.id,
+        name: existingWallet.name,
+        role: existingWallet.role,
+        balance: existingWallet.balance,
+      };
     } else {
-        // For all other roles, we check if the user already exists in the user list.
-        userToLogin = allUsers.find(u => u.name.toLowerCase() === name.toLowerCase() && u.role === role);
-
-        if (!userToLogin) {
-          // If user doesn't exist, we don't create them. We just block login.
-          console.error(`Login failed: User ${name} with role ${role} not found.`);
-          return;
-        }
+      if (txContext) {
+        const newWallet = txContext.createWallet(name, role);
+         userToLogin = {
+          id: newWallet.id,
+          name: newWallet.name,
+          role: newWallet.role,
+          balance: newWallet.balance,
+        };
+      }
     }
-
+    
     if (!userToLogin) {
-        // This case should not be hit if logic is correct, but as a safeguard:
-        console.error("Login failed: could not find or create user.");
+        console.error("Login failed: could not find or create user wallet.");
         return;
     }
     
@@ -108,8 +104,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Redirect based on role
     let path = role.toLowerCase().replace(' ', '-');
-     if (path === 'public-observer') {
-      path = 'public-observer';
+    if (path === 'public-observer') {
+      path = 'observer';
     } else if (path === 'relief-partner') {
       path = 'partner';
     }

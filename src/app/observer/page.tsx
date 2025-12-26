@@ -14,7 +14,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useTransactions } from '@/context/TransactionContext';
 
 function ObserverDashboard() {
-  const { transactions } = useTransactions();
+  const { transactions, getWalletById } = useTransactions();
+  
+  const getWalletName = (walletId: string) => {
+    if (walletId === 'system') return 'System';
+    return getWalletById(walletId)?.name || 'Unknown Wallet';
+  };
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -48,8 +53,8 @@ function ObserverDashboard() {
                     <TableCell>
                       {new Date(tx.date).toLocaleTimeString()}
                     </TableCell>
-                    <TableCell>{tx.from}</TableCell>
-                    <TableCell>{tx.to}</TableCell>
+                    <TableCell>{getWalletName(tx.fromId)}</TableCell>
+                    <TableCell>{getWalletName(tx.toId)}</TableCell>
                     <TableCell>
                       {new Intl.NumberFormat('en-US', {
                         style: 'currency',

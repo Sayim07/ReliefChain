@@ -1,7 +1,8 @@
 import type { User } from './types';
 
-// This file now serves as a seed for the VERY FIRST time the app is loaded.
-// After that, the user list is managed dynamically in localStorage via AuthContext and TransactionContext.
+// This file is now DEPRECATED and no longer used as the source of truth.
+// The user/wallet list is managed dynamically in localStorage via AuthContext and TransactionContext.
+// Keeping it for reference or potential future seeding logic.
 export const registeredUsers: User[] = [
   // Admins
   { id: 'admin-sayim', name: 'Sayim', role: 'Admin', balance: 0 },

@@ -1,8 +1,8 @@
 'use client';
 import { useState, useMemo } from 'react';
 import withAuth from '@/components/auth/withAuth';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
-import { Wallet, ShoppingCart, Grip, Send } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Wallet, ShoppingCart, Send } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { useAuth } from '@/context/AuthContext';
 import { useTransactions } from '@/context/TransactionContext';
@@ -16,7 +16,7 @@ const spendingCategories: TransactionCategory[] = ['Food', 'Medical', 'Shelter',
 
 function BeneficiaryDashboard() {
   const { user } = useAuth();
-  const { addTransaction, users, wallets } = useTransactions();
+  const { addTransaction, wallets, getWalletById } = useTransactions();
   const { toast } = useToast();
   
   const [amount, setAmount] = useState('');
@@ -24,16 +24,15 @@ function BeneficiaryDashboard() {
   const [category, setCategory] = useState<TransactionCategory | ''>('');
 
   const reliefPartners = useMemo(() => {
-    // Relief partners are now only the predefined wallets of type 'Relief Partner'
-    return wallets.filter(w => w.type === 'Relief Partner');
+    return wallets.filter(w => w.role === 'Relief Partner');
   }, [wallets]);
   
-  const currentUserData = useMemo(() => users.find(u => u.id === user?.id), [users, user]);
-  const currentUserBalance = currentUserData?.balance ?? 0;
+  const currentUserWallet = useMemo(() => user ? getWalletById(user.id) : null, [user, getWalletById]);
+  const currentUserBalance = currentUserWallet?.balance ?? 0;
 
   const handleSpend = () => {
     const spendAmount = parseFloat(amount);
-    const partner = reliefPartners.find(p => p.id === partnerId);
+    const partner = getWalletById(partnerId);
 
     if (!user || !partner) return;
     if (isNaN(spendAmount) || spendAmount <= 0 || !partnerId || !category) {
@@ -54,13 +53,16 @@ function BeneficiaryDashboard() {
     }
 
     addTransaction({
-      from: user.name,
       fromId: user.id,
-      to: partner.name,
       toId: partner.id,
       amount: spendAmount,
-      type: 'Spend',
+      type: 'Relief Payment',
       category: category as TransactionCategory,
+    });
+    
+    toast({
+      title: 'Payment Successful',
+      description: `You sent ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(spendAmount)} to ${partner.name}.`
     });
     
     setAmount('');
@@ -123,7 +125,7 @@ function BeneficiaryDashboard() {
                     ))}
                   </SelectContent>
                 </Select>
-                 <Button onClick={handleSpend} className="flex items-center gap-2">
+                 <Button onClick={handleSpend} className="flex items-center gap-2" disabled={!partnerId || !category || !amount}>
                     <Send /> Pay with ReliefUSD
                  </Button>
              </CardContent>

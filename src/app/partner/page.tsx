@@ -2,7 +2,7 @@
 import { useMemo } from 'react';
 import withAuth from '@/components/auth/withAuth';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
-import { Scan, History, Banknote } from 'lucide-react';
+import { History, Banknote } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { useAuth } from '@/context/AuthContext';
 import { useTransactions } from '@/context/TransactionContext';
@@ -20,43 +20,32 @@ import { useToast } from '@/hooks/use-toast';
 
 function ReliefPartnerDashboard() {
   const { user } = useAuth();
-  const { wallets, transactions, addTransaction, getWalletByName } = useTransactions();
+  const { wallets, transactions, addTransaction, getWalletById } = useTransactions();
   const { toast } = useToast();
 
   const partnerWallet = useMemo(() => {
-    // Find the wallet that corresponds to the logged-in user's ID
-    return user ? wallets.find(w => w.id === user.id) : undefined;
-  }, [user, wallets]);
+    return user ? getWalletById(user.id) : undefined;
+  }, [user, getWalletById]);
+  
+  const treasury = useMemo(() => wallets.find(w => w.role === 'Admin'), [wallets]);
 
   const partnerTransactions = useMemo(() => {
     if (!partnerWallet) return [];
-    return transactions.filter(tx => tx.toId === partnerWallet.id && tx.type === 'Spend');
+    return transactions.filter(tx => tx.toId === partnerWallet.id && tx.type === 'Relief Payment');
   }, [transactions, partnerWallet]);
 
   const handleRedeem = () => {
-    if (!user || !partnerWallet || partnerWallet.balance <= 0) {
+    if (!user || !partnerWallet || partnerWallet.balance <= 0 || !treasury) {
        toast({
         variant: 'destructive',
         title: 'Redemption Failed',
-        description: 'No funds available to redeem.',
-      });
-      return;
-    }
-
-    const treasury = getWalletByName('ReliefChain Treasury');
-    if (!treasury) {
-       toast({
-        variant: 'destructive',
-        title: 'System Error',
-        description: 'Treasury wallet not found.',
+        description: !treasury ? 'Treasury not found' : 'No funds available to redeem.',
       });
       return;
     }
 
     addTransaction({
-      from: user.name,
       fromId: partnerWallet.id,
-      to: treasury.name,
       toId: treasury.id,
       amount: partnerWallet.balance,
       type: 'Redemption',
@@ -67,10 +56,12 @@ function ReliefPartnerDashboard() {
       description: `Your balance of ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(partnerWallet.balance)} has been sent for processing.`,
     });
   };
+  
+  const getWalletName = (walletId: string) => getWalletById(walletId)?.name || 'Unknown';
 
   return (
     <div className="flex flex-col min-h-screen">
-      <Header pageTitle="Relief Partner Terminal" />
+      <Header pageTitle="Partner Terminal" />
       <main className="flex-1 p-4 sm:p-6 bg-transparent">
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           <Card className="bg-card/60 backdrop-blur-sm">
@@ -86,18 +77,18 @@ function ReliefPartnerDashboard() {
                 }).format(partnerWallet?.balance ?? 0)}
               </div>
               <p className="text-xs text-muted-foreground">
-                Available to withdraw
+                Available to claim
               </p>
             </CardContent>
              <CardFooter>
               <Button onClick={handleRedeem} className="w-full" disabled={!partnerWallet || partnerWallet.balance <= 0}>
-                Redeem All Funds
+                Claim Funds
               </Button>
             </CardFooter>
           </Card>
           <Card className="bg-card/60 backdrop-blur-sm lg:col-span-2">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Live Incoming Payments</CardTitle>
+              <CardTitle className="text-sm font-medium">Live Incoming Relief Payments</CardTitle>
               <History className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -116,7 +107,7 @@ function ReliefPartnerDashboard() {
                       <TableCell>
                         {new Date(tx.date).toLocaleTimeString()}
                       </TableCell>
-                      <TableCell>{tx.from}</TableCell>
+                      <TableCell>{getWalletName(tx.fromId)}</TableCell>
                       <TableCell>
                         {new Intl.NumberFormat('en-US', {
                           style: 'currency',
