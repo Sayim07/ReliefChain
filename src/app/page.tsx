@@ -1,65 +1,72 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
+import { useTransactions } from '@/context/TransactionContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
 import {
   Blocks,
   Shield,
   HeartHandshake,
-  User,
+  User as UserIcon,
   Store,
   Eye,
 } from 'lucide-react';
-import type { UserRole } from '@/lib/types';
+import type { User, UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { registeredUsers } from '@/lib/users';
+
 
 const roles: {
   role: UserRole;
   icon: React.ElementType;
   description: string;
-  users: string[];
 }[] = [
   {
     role: 'Admin',
     icon: Shield,
     description: 'Oversee and manage the entire relief operation.',
-    users: registeredUsers.filter(u => u.role === 'Admin').map(u => u.name),
   },
   {
     role: 'Donor',
     icon: HeartHandshake,
     description: 'Contribute funds and track their impact in real-time.',
-    users: registeredUsers.filter(u => u.role === 'Donor').map(u => u.name),
   },
   {
     role: 'Beneficiary',
-    icon: User,
+    icon: UserIcon,
     description: 'Receive and spend relief funds on essential supplies.',
-     users: registeredUsers.filter(u => u.role === 'Beneficiary').map(u => u.name),
   },
   {
     role: 'Relief Partner',
     icon: Store,
     description: 'Accept ReliefUSD as a verified vendor or service.',
-    users: [], // Partners are not selectable users in this context
   },
   {
     role: 'Public Observer',
     icon: Eye,
     description: 'Monitor all transactions for full transparency.',
-    users: registeredUsers.filter(u => u.role === 'Public Observer').map(u => u.name),
   },
 ];
 
 export default function EntryPage() {
-  const [selectedUser, setSelectedUser] = useState('');
+  const [selectedName, setSelectedName] = useState('');
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [isEntering, setIsEntering] = useState(false);
   const { user, login } = useAuth();
+  const { users: allUsers } = useTransactions();
   const router = useRouter();
+
+  const usersByRole = useMemo(() => {
+    return (allUsers || []).reduce((acc, u) => {
+      if (!acc[u.role]) {
+        acc[u.role] = [];
+      }
+      acc[u.role].push(u);
+      return acc;
+    }, {} as Record<UserRole, User[]>);
+  }, [allUsers]);
 
   useEffect(() => {
     if (user) {
@@ -74,21 +81,21 @@ export default function EntryPage() {
   }, [user, router]);
 
   const handleEnter = () => {
-    if (selectedUser && selectedRole) {
+    if (selectedName && selectedRole) {
       setIsEntering(true);
       setTimeout(() => {
-        login(selectedUser, selectedRole);
+        login(selectedName, selectedRole);
       }, 1000); // Simulate network delay
     }
   };
 
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
-    setSelectedUser(''); // Reset user selection when role changes
+    setSelectedName(''); // Reset user selection when role changes
   };
   
   const handleUserSelect = (name: string) => {
-    setSelectedUser(name);
+    setSelectedName(name);
   }
 
   if (user) {
@@ -144,30 +151,47 @@ export default function EntryPage() {
                     </div>
                 </div>
             ) : (
-                 <div className="space-y-6 animate-fade-in">
-                    <h2 className="text-2xl font-semibold text-white">Select User</h2>
-                    <div className="flex flex-wrap justify-center gap-4">
-                        {roles.find(r => r.role === selectedRole)?.users.map(name => (
-                            <Button 
-                                key={name}
-                                variant={selectedUser === name ? 'default' : 'outline'}
-                                onClick={() => handleUserSelect(name)}
-                                className={cn("text-lg px-6 py-3 border-white/20 bg-white/10 text-white hover:bg-white/20", {
-                                    "bg-primary text-primary-foreground hover:bg-primary/90": selectedUser === name
-                                })}
-                            >
-                                {name}
-                            </Button>
-                        ))}
-                    </div>
+                 <div className="space-y-6 animate-fade-in max-w-md mx-auto">
+                    <h2 className="text-2xl font-semibold text-white">Enter as {selectedRole}</h2>
+                    
+                    {/* List of existing users */}
+                    {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 && (
+                      <>
+                        <p className="text-white/60">Select an existing user or create a new one.</p>
+                        <div className="flex flex-wrap justify-center gap-3">
+                          {usersByRole[selectedRole].map(u => (
+                              <Button 
+                                  key={u.id}
+                                  variant={selectedName === u.name ? 'default' : 'outline'}
+                                  onClick={() => handleUserSelect(u.name)}
+                                  className={cn("text-md px-5 py-2 border-white/20 bg-white/10 text-white hover:bg-white/20", {
+                                      "bg-primary text-primary-foreground hover:bg-primary/90": selectedName === u.name
+                                  })}
+                              >
+                                  {u.name}
+                              </Button>
+                          ))}
+                        </div>
+                        <p className="text-white/60 text-sm">OR</p>
+                      </>
+                    )}
+                    
+                    {/* Input for new user */}
+                    <Input 
+                      type="text"
+                      placeholder={`Enter name for new ${selectedRole}`}
+                      value={selectedName}
+                      onChange={(e) => handleUserSelect(e.target.value)}
+                      className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 text-center text-lg"
+                    />
 
-                    <div className="max-w-md mx-auto pt-6">
+                    <div className="pt-4">
                         <Button
                             onClick={handleEnter}
                             className="w-full h-16 text-xl font-bold bg-gradient-to-r from-primary to-green-400 text-white shadow-lg shadow-primary/30 transition-all duration-300 hover:shadow-2xl hover:shadow-primary/50 hover:scale-105"
-                            disabled={isEntering || !selectedUser}
+                            disabled={isEntering || !selectedName}
                         >
-                            {isEntering ? 'Entering...' : `Enter as ${selectedUser}`}
+                            {isEntering ? 'Entering...' : `Enter as ${selectedName}`}
                         </Button>
                          <Button
                             variant="link"

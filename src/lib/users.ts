@@ -1,6 +1,7 @@
 import type { User } from './types';
 
-// This file simulates a database of registered users for the demo.
+// This file now serves as a seed for the VERY FIRST time the app is loaded.
+// After that, the user list is managed dynamically in localStorage via AuthContext and TransactionContext.
 export const registeredUsers: User[] = [
   // Admins
   { id: 'admin-sayim', name: 'Sayim', role: 'Admin', balance: 0 },
@@ -12,9 +13,6 @@ export const registeredUsers: User[] = [
   // Beneficiaries
   { id: 'beneficiary-vikram', name: 'Vikram', role: 'Beneficiary', balance: 0 },
   { id: 'beneficiary-sunita', name: 'Sunita', role: 'Beneficiary', balance: 0 },
-  { id: 'beneficiary-manish', name: 'Manish', role: 'Beneficiary', balance: 0 },
-
-  // Relief Partners are managed as Wallets in TransactionContext, not users here.
 
   // Public Observers
   { id: 'observer-isha', name: 'Isha', role: 'Public Observer', balance: 0 },

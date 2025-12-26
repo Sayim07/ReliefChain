@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import withAuth from '@/components/auth/withAuth';
 import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
 import { Wallet, ShoppingCart, Grip, Send } from 'lucide-react';
@@ -16,23 +16,34 @@ const spendingCategories: TransactionCategory[] = ['Food', 'Medical', 'Shelter',
 
 function BeneficiaryDashboard() {
   const { user } = useAuth();
-  const { addTransaction, wallets, users } = useTransactions();
+  const { addTransaction, users, wallets } = useTransactions();
   const { toast } = useToast();
   
   const [amount, setAmount] = useState('');
   const [partnerId, setPartnerId] = useState('');
   const [category, setCategory] = useState<TransactionCategory | ''>('');
 
-  const reliefPartners = wallets.filter(w => w.type === 'Relief Partner');
+  const reliefPartners = useMemo(() => {
+    // A relief partner can be a user with the 'Relief Partner' role, or a pre-defined wallet
+    const partnerUsers = users.filter(u => u.role === 'Relief Partner');
+    const partnerWallets = wallets.filter(w => w.type === 'Relief Partner');
+    
+    const combined = [
+      ...partnerUsers.map(u => ({ id: u.id, name: u.name })),
+      ...partnerWallets.map(w => ({ id: w.id, name: w.name })),
+    ];
+    // Remove duplicates
+    return combined.filter((item, index, self) =>
+        index === self.findIndex((t) => (t.id === item.id))
+    );
+  }, [users, wallets]);
   
-  // Find the current user's data from the central users state
-  const currentUserData = users.find(u => u.id === user?.id);
+  const currentUserData = useMemo(() => users.find(u => u.id === user?.id), [users, user]);
   const currentUserBalance = currentUserData?.balance ?? 0;
-
 
   const handleSpend = () => {
     const spendAmount = parseFloat(amount);
-    const partner = wallets.find(w => w.id === partnerId);
+    const partner = reliefPartners.find(p => p.id === partnerId);
 
     if (!user || !partner) return;
     if (isNaN(spendAmount) || spendAmount <= 0 || !partnerId || !category) {

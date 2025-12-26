@@ -14,27 +14,26 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { registeredUsers } from '@/lib/users';
-
-const beneficiaries = registeredUsers.filter(u => u.role === 'Beneficiary');
 
 function AdminDashboard() {
-  const { wallets, transactions, loading, addTransaction } = useTransactions();
+  const { wallets, users, transactions, loading, addTransaction } = useTransactions();
   const { toast } = useToast();
   
   const [amount, setAmount] = useState('');
   const [beneficiaryId, setBeneficiaryId] = useState('');
 
+  const beneficiaries = useMemo(() => users.filter(u => u.role === 'Beneficiary'), [users]);
+  const reliefPartners = useMemo(() => users.filter(u => u.role === 'Relief Partner'), [users]);
 
   const handleDistribution = () => {
     const distributionAmount = parseFloat(amount);
     const treasury = wallets.find(w => w.type === 'Treasury');
-    const beneficiary = registeredUsers.find(u => u.id === beneficiaryId);
+    const beneficiary = users.find(u => u.id === beneficiaryId);
 
     if (!treasury) {
       toast({ variant: 'destructive', title: 'System Error', description: 'Treasury wallet not found.' });
@@ -147,12 +146,12 @@ function AdminDashboard() {
           <Card className="bg-card/60 backdrop-blur-sm">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
-                Approve Relief Partners
+                Active Relief Partners
               </CardTitle>
               <PackageCheck className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">3 Partners</div>
+              <div className="text-2xl font-bold">{reliefPartners.length} Partners</div>
               <p className="text-xs text-muted-foreground">
                 Are currently active
               </p>

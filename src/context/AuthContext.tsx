@@ -4,7 +4,18 @@ import type { User, UserRole } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
-import { registeredUsers } from '@/lib/users';
+
+// This function now acts as the central user registry manager.
+const getRegisteredUsers = (): User[] => {
+  if (typeof window === 'undefined') return [];
+  try {
+    const storedUsers = localStorage.getItem('reliefchain-users');
+    return storedUsers ? JSON.parse(storedUsers) : [];
+  } catch (error) {
+    console.error('Could not access localStorage for users', error);
+    return [];
+  }
+};
 
 interface AuthContextType {
   user: User | null;
@@ -36,27 +47,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = (name: string, role: UserRole) => {
-    // Find the user from our "registered" list
-    const userToLogin = registeredUsers.find(u => u.name === name && u.role === role);
+    const allUsers = getRegisteredUsers();
+    
+    // Check if user already exists
+    let userToLogin = allUsers.find(u => u.name.toLowerCase() === name.toLowerCase() && u.role === role);
 
     if (!userToLogin) {
-      console.error("User not found or role mismatch");
-      const tempUser = { name, role, balance: 0, id: 'temp-user' };
-       try {
-        localStorage.setItem('reliefchain-user', JSON.stringify(tempUser));
+      // If user doesn't exist, create and register them
+      const newUser: User = {
+        id: `${role.toLowerCase()}-${name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
+        name: name,
+        role: role,
+        balance: role === 'Donor' ? 50000 : 0, // Give donors some initial demo funds
+      };
+      const updatedUsers = [...allUsers, newUser];
+      try {
+        localStorage.setItem('reliefchain-users', JSON.stringify(updatedUsers));
       } catch (error) {
-        console.error('Could not access localStorage', error);
+        console.error('Could not save new user to localStorage', error);
       }
-      setUser(tempUser);
-
-    } else {
-       try {
-        localStorage.setItem('reliefchain-user', JSON.stringify(userToLogin));
-      } catch (error) {
-        console.error('Could not access localStorage', error);
-      }
-      setUser(userToLogin);
+      userToLogin = newUser;
     }
+    
+    try {
+      localStorage.setItem('reliefchain-user', JSON.stringify(userToLogin));
+    } catch (error) {
+      console.error('Could not access localStorage', error);
+    }
+    setUser(userToLogin);
 
 
     // Redirect based on role
@@ -73,9 +91,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.removeItem('reliefchain-user');
       // For a full demo reset, we can clear the other storage items too
-      localStorage.removeItem('reliefchain-transactions');
-      localStorage.removeItem('reliefchain-wallets');
-      localStorage.removeItem('reliefchain-users');
+      // However, we now want to persist users and wallets between sessions
+      // localStorage.removeItem('reliefchain-transactions');
+      // localStorage.removeItem('reliefchain-wallets');
+      // localStorage.removeItem('reliefchain-users');
     } catch (error) {
       console.error('Could not access localStorage', error);
     }
