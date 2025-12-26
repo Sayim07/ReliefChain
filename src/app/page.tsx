@@ -115,6 +115,8 @@ export default function EntryPage() {
   }
 
   const nameToEnter = selectedName || newName;
+  const canCreateNewUser = selectedRole === 'Donor';
+
 
   return (
     <div className="flex min-h-screen w-full items-center justify-center p-4">
@@ -163,7 +165,8 @@ export default function EntryPage() {
                     
                     {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 && (
                       <>
-                        <p className="text-white/60">Select an existing user to enter, or create a new one.</p>
+                        <p className="text-white/60">Select an existing user to enter{canCreateNewUser && ", or create a new one"}
+                        .</p>
                         <div className="flex flex-wrap justify-center gap-3">
                           {usersByRole[selectedRole].map(u => (
                               <Button 
@@ -178,24 +181,28 @@ export default function EntryPage() {
                               </Button>
                           ))}
                         </div>
-                         <div className="flex items-center gap-2">
-                            <hr className="flex-grow border-white/20"/>
-                            <span className="text-white/60 text-sm">OR</span>
-                            <hr className="flex-grow border-white/20"/>
-                        </div>
+                         {canCreateNewUser && (
+                           <div className="flex items-center gap-2">
+                              <hr className="flex-grow border-white/20"/>
+                              <span className="text-white/60 text-sm">OR</span>
+                              <hr className="flex-grow border-white/20"/>
+                          </div>
+                         )}
                       </>
                     )}
-
-                    <Input 
-                      type="text"
-                      placeholder={`Enter name for new ${selectedRole}`}
-                      value={newName}
-                      onChange={e => {
-                        setNewName(e.target.value);
-                        setSelectedName('');
-                      }}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 text-center text-lg"
-                    />
+                    
+                    {canCreateNewUser && (
+                       <Input 
+                        type="text"
+                        placeholder={`Enter name for new ${selectedRole}`}
+                        value={newName}
+                        onChange={e => {
+                          setNewName(e.target.value);
+                          setSelectedName('');
+                        }}
+                        className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 text-center text-lg"
+                      />
+                    )}
                     
                     <div className="pt-4">
                         <Button

@@ -20,6 +20,9 @@ const TransactionContext = createContext<TransactionContextType | undefined>(und
 // Initial Data - pre-defined system wallets
 const initialWallets: Wallet[] = [
   { id: 'admin-sayim', name: 'Sayim (Treasury)', balance: 1000000, role: 'Admin' },
+  { id: 'beneficiary-vikram', name: 'Vikram', balance: 0, role: 'Beneficiary' },
+  { id: 'beneficiary-sunita', name: 'Sunita', balance: 0, role: 'Beneficiary' },
+  { id: 'beneficiary-aamir', name: 'Aamir', balance: 0, role: 'Beneficiary' },
   { id: 'partner-grocery-store', name: 'General Grocery Store', balance: 0, role: 'Relief Partner'},
   { id: 'partner-city-hospital', name: 'City Hospital', balance: 0, role: 'Relief Partner'},
   { id: 'partner-safe-shelter', name: 'Safe Haven Shelter', balance: 0, role: 'Relief Partner'},
@@ -69,7 +72,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
   
   const createWallet = useCallback((name: string, role: UserRole): Wallet => {
     const newWallet: Wallet = {
-      id: `${role.toLowerCase().replace(' ','-')}-${name.toLowerCase()}-${Date.now()}`,
+      id: `${role.toLowerCase().replace(' ','-')}-${name.toLowerCase().replace(' ', '-')}-${Date.now()}`,
       name,
       role,
       balance: role === 'Donor' ? DONOR_INITIAL_BALANCE : 0
