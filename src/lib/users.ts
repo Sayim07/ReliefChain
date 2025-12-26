@@ -3,7 +3,7 @@ import type { User } from './types';
 // This file simulates a database of registered users for the demo.
 export const registeredUsers: User[] = [
   // Admins
-  { name: 'Priya', role: 'Admin', balance: 0 },
+  { name: 'Sayim', role: 'Admin', balance: 0 },
 
   // Donors
   { name: 'Rohan', role: 'Donor', balance: 50000 },
