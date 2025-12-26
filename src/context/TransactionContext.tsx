@@ -106,8 +106,8 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     // --- Locate participants by ID if available, otherwise by name ---
     const fromWallet = newWallets.find(w => w.id === newTransaction.fromId || w.name === newTransaction.from);
     const toWallet = newWallets.find(w => w.id === newTransaction.toId || w.name === newTransaction.to);
-    const fromUser = newUsers.find(u => u.id === newTransaction.fromId || u.name === newTransaction.from);
-    const toUser = newUsers.find(u => u.id === newTransaction.toId || u.name === newTransaction.to);
+    let fromUser = newUsers.find(u => u.id === newTransaction.fromId || u.name === newTransaction.from);
+    let toUser = newUsers.find(u => u.id === newTransaction.toId || u.name === newTransaction.to);
 
     // --- Debit Logic ---
     if (fromWallet) { // Debiting from a system wallet (e.g., Treasury)
@@ -131,7 +131,19 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
 
     if (!isValid) return;
 
-    // --- Credit Logic ---
+     // --- Credit Logic ---
+    // If the recipient isn't found in the current state, check the master list.
+    // This handles cases where a user exists but hasn't had a transaction yet.
+    if (!toUser && newTransaction.toId) {
+        toUser = registeredUsers.find(u => u.id === newTransaction.toId);
+        // If found in master list, add them to the dynamic user list for this session
+        if(toUser && !newUsers.find(u => u.id === toUser!.id)) {
+            newUsers.push(toUser);
+            // Re-assign toUser to be the one from the newUsers array we are mutating
+            toUser = newUsers.find(u => u.id === newTransaction.toId);
+        }
+    }
+    
     if (toWallet) { // Crediting a system wallet
         toWallet.balance += newTransaction.amount;
     } else if (toUser) { // Crediting a user's personal balance
