@@ -86,20 +86,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         userToLogin = allUsers.find(u => u.name.toLowerCase() === name.toLowerCase() && u.role === role);
 
         if (!userToLogin) {
-          // If user doesn't exist, create and register them
-          const newUser: User = {
-            id: `${role.toLowerCase()}-${name.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
-            name: name,
-            role: role,
-            balance: role === 'Donor' ? 50000 : 0, // Give donors some initial demo funds
-          };
-          const updatedUsers = [...allUsers, newUser];
-          try {
-            localStorage.setItem('reliefchain-users', JSON.stringify(updatedUsers));
-          } catch (error) {
-            console.error('Could not save new user to localStorage', error);
-          }
-          userToLogin = newUser;
+          // If user doesn't exist, we don't create them. We just block login.
+          console.error(`Login failed: User ${name} with role ${role} not found.`);
+          return;
         }
     }
 

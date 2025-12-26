@@ -167,9 +167,9 @@ export default function EntryPage() {
                     <h2 className="text-2xl font-semibold text-white">Enter as {selectedRole}</h2>
                     
                     {/* List of existing users */}
-                    {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 && (
+                    {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 ? (
                       <>
-                        <p className="text-white/60">Select an existing user or create a new one.</p>
+                        <p className="text-white/60">Select an existing user to enter.</p>
                         <div className="flex flex-wrap justify-center gap-3">
                           {usersByRole[selectedRole].map(u => (
                               <Button 
@@ -184,21 +184,11 @@ export default function EntryPage() {
                               </Button>
                           ))}
                         </div>
-                        { selectedRole !== 'Relief Partner' && <p className="text-white/60 text-sm">OR</p> }
                       </>
+                    ) : (
+                      <p className="text-white/60">There are no users available for the {selectedRole} role.</p>
                     )}
                     
-                    {/* Input for new user - HIDDEN FOR RELIEF PARTNER */}
-                    { selectedRole !== 'Relief Partner' &&
-                      <Input 
-                        type="text"
-                        placeholder={`Enter name for new ${selectedRole}`}
-                        value={selectedName}
-                        onChange={(e) => handleUserSelect(e.target.value)}
-                        className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 text-center text-lg"
-                      />
-                    }
-
                     <div className="pt-4">
                         <Button
                             onClick={handleEnter}
