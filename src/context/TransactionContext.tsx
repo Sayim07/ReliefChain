@@ -23,9 +23,9 @@ const TransactionContext = createContext<TransactionContextType | undefined>(und
 // Initial Data
 const initialWallets: Wallet[] = [
   { id: 'treasury', name: 'ReliefChain Treasury', balance: 100000, type: 'Treasury' },
-  { id: 'partner-1', name: 'Global Food Mart', balance: 0, type: 'Relief Partner' },
-  { id: 'partner-2', name: 'Secure Shelter Homes', balance: 0, type: 'Relief Partner' },
-  { id: 'partner-3', name: 'Community Clinic', balance: 0, type: 'Relief Partner' },
+  { id: 'partner-1', name: 'Delhi Grocers', balance: 0, type: 'Relief Partner' },
+  { id: 'partner-2', name: 'Mumbai Shelter Services', balance: 0, type: 'Relief Partner' },
+  { id: 'partner-3', name: 'Chennai Community Clinic', balance: 0, type: 'Relief Partner' },
 ];
 
 // Create the provider component
