@@ -13,7 +13,7 @@ import {
   Store,
   Eye,
 } from 'lucide-react';
-import type { User, UserRole } from '@/lib/types';
+import type { User, UserRole, Wallet } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 
@@ -66,7 +66,7 @@ export default function EntryPage() {
       }
       acc[w.role].push(w);
       return acc;
-    }, {} as Record<UserRole, User[]>);
+    }, {} as Record<UserRole, Wallet[]>);
 
   }, [wallets]);
 
@@ -74,7 +74,7 @@ export default function EntryPage() {
     if (user) {
       let path = user.role.toLowerCase().replace(' ', '-');
        if (path === 'public-observer') {
-        path = 'observer'; // Use /observer route
+        path = 'observer';
       } else if (path === 'relief-partner') {
         path = 'partner';
       }
@@ -115,6 +115,8 @@ export default function EntryPage() {
   }
 
   const nameToEnter = selectedName || newName;
+  
+  // Only Donors can create new accounts. All other roles must use pre-built users.
   const canCreateNewUser = selectedRole === 'Donor';
 
 
@@ -165,8 +167,7 @@ export default function EntryPage() {
                     
                     {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 && (
                       <>
-                        <p className="text-white/60">Select an existing user to enter{canCreateNewUser && ", or create a new one"}
-                        .</p>
+                        <p className="text-white/60">Select an existing user to enter.</p>
                         <div className="flex flex-wrap justify-center gap-3">
                           {usersByRole[selectedRole].map(u => (
                               <Button 
@@ -181,27 +182,7 @@ export default function EntryPage() {
                               </Button>
                           ))}
                         </div>
-                         {canCreateNewUser && (
-                           <div className="flex items-center gap-2">
-                              <hr className="flex-grow border-white/20"/>
-                              <span className="text-white/60 text-sm">OR</span>
-                              <hr className="flex-grow border-white/20"/>
-                          </div>
-                         )}
                       </>
-                    )}
-                    
-                    {canCreateNewUser && (
-                       <Input 
-                        type="text"
-                        placeholder={`Enter name for new ${selectedRole}`}
-                        value={newName}
-                        onChange={e => {
-                          setNewName(e.target.value);
-                          setSelectedName('');
-                        }}
-                        className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 text-center text-lg"
-                      />
                     )}
                     
                     <div className="pt-4">

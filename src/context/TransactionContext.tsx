@@ -20,6 +20,8 @@ const TransactionContext = createContext<TransactionContextType | undefined>(und
 // Initial Data - pre-defined system wallets
 const initialWallets: Wallet[] = [
   { id: 'admin-sayim', name: 'Sayim (Treasury)', balance: 1000000, role: 'Admin' },
+  { id: 'donor-rohan', name: 'Rohan', balance: 10000, role: 'Donor' },
+  { id: 'donor-anjali', name: 'Anjali', balance: 10000, role: 'Donor' },
   { id: 'beneficiary-vikram', name: 'Vikram', balance: 0, role: 'Beneficiary' },
   { id: 'beneficiary-sunita', name: 'Sunita', balance: 0, role: 'Beneficiary' },
   { id: 'beneficiary-aamir', name: 'Aamir', balance: 0, role: 'Beneficiary' },
@@ -39,10 +41,19 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const storedTxs = localStorage.getItem('reliefchain-transactions');
-      setTransactions(storedTxs ? JSON.parse(storedTxs) : []);
       
       const storedWallets = localStorage.getItem('reliefchain-wallets');
-      setWallets(storedWallets ? JSON.parse(storedWallets) : initialWallets);
+      
+      // If there are no wallets in storage, initialize with default and also clear transactions
+      if (!storedWallets || JSON.parse(storedWallets).length === 0) {
+        setWallets(initialWallets);
+        setTransactions([]);
+        localStorage.setItem('reliefchain-wallets', JSON.stringify(initialWallets));
+        localStorage.setItem('reliefchain-transactions', JSON.stringify([]));
+      } else {
+        setWallets(JSON.parse(storedWallets));
+        setTransactions(storedTxs ? JSON.parse(storedTxs) : []);
+      }
 
     } catch (error) {
       console.error("Failed to read from localStorage", error);

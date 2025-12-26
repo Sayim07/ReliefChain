@@ -6,17 +6,6 @@ import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useTransactions } from './TransactionContext';
 
-const getWalletsFromStorage = (): any[] => {
-  if (typeof window === 'undefined') return [];
-  try {
-    const storedWallets = localStorage.getItem('reliefchain-wallets');
-    return storedWallets ? JSON.parse(storedWallets) : [];
-  } catch (error) {
-    console.error('Could not access localStorage for wallets', error);
-    return [];
-  }
-}
-
 interface AuthContextType {
   user: User | null;
   login: (name: string, role: UserRole) => void;
@@ -61,14 +50,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             console.error(e)
           }
         }
+      } else {
+        // The user in session no longer exists in our main wallet list, log them out.
+        logout();
       }
     }
   }, [txContext, user, txContext?.loading]);
 
   const login = (name: string, role: UserRole) => {
-    const allWallets = getWalletsFromStorage();
+    if (!txContext) return;
+    const { wallets, createWallet } = txContext;
+    
     let userToLogin: User | null = null;
-    let existingWallet = allWallets.find(w => w.name.toLowerCase() === name.toLowerCase() && w.role === role);
+    let existingWallet = wallets.find(w => w.name.toLowerCase() === name.toLowerCase() && w.role === role);
 
     if (existingWallet) {
       userToLogin = {
@@ -78,15 +72,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         balance: existingWallet.balance,
       };
     } else {
-      if (txContext) {
-        const newWallet = txContext.createWallet(name, role);
-         userToLogin = {
-          id: newWallet.id,
-          name: newWallet.name,
-          role: newWallet.role,
-          balance: newWallet.balance,
-        };
-      }
+      // This logic is now only for Donors, but it's kept in a way that can be extended.
+      // The UI currently prevents non-donors from getting here.
+      const newWallet = createWallet(name, role);
+      userToLogin = {
+        id: newWallet.id,
+        name: newWallet.name,
+        role: newWallet.role,
+        balance: newWallet.balance,
+      };
     }
     
     if (!userToLogin) {
