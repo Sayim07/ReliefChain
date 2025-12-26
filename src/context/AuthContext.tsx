@@ -40,11 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userToLogin = registeredUsers.find(u => u.name === name && u.role === role);
 
     if (!userToLogin) {
-      // In a real app, you'd show an error. Here, we just won't log in.
       console.error("User not found or role mismatch");
-      // For the demo, we'll create a temporary user object if not found,
-      // but their data won't persist if they are not in the main user list.
-      const tempUser = { name, role, balance: 0 };
+      const tempUser = { name, role, balance: 0, id: 'temp-user' };
        try {
         localStorage.setItem('reliefchain-user', JSON.stringify(tempUser));
       } catch (error) {

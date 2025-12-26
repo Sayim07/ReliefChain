@@ -67,7 +67,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
         // Also update the currently logged-in user's data in their specific storage item
         // to keep the header balance consistent.
         if (authUser) {
-            const currentAuthUserData = users.find(u => u.name === authUser.name);
+            const currentAuthUserData = users.find(u => u.id === authUser.id);
             if (currentAuthUserData) {
                 localStorage.setItem('reliefchain-user', JSON.stringify(currentAuthUserData));
             }
@@ -103,11 +103,11 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     let newWallets = [...wallets];
     let newUsers = [...users];
 
-    // --- Locate participants ---
-    const fromWallet = newWallets.find(w => w.name === newTransaction.from);
-    const toWallet = newWallets.find(w => w.name === newTransaction.to);
-    const fromUser = newUsers.find(u => u.name === newTransaction.from);
-    const toUser = newUsers.find(u => u.name === newTransaction.to);
+    // --- Locate participants by ID if available, otherwise by name ---
+    const fromWallet = newWallets.find(w => w.id === newTransaction.fromId || w.name === newTransaction.from);
+    const toWallet = newWallets.find(w => w.id === newTransaction.toId || w.name === newTransaction.to);
+    const fromUser = newUsers.find(u => u.id === newTransaction.fromId || u.name === newTransaction.from);
+    const toUser = newUsers.find(u => u.id === newTransaction.toId || u.name === newTransaction.to);
 
     // --- Debit Logic ---
     if (fromWallet) { // Debiting from a system wallet (e.g., Treasury)

@@ -17,11 +17,12 @@ function DonorDashboard() {
   const [donationAmount, setDonationAmount] = useState('');
 
   const treasury = getWalletByName('ReliefChain Treasury');
-  const currentUserData = users.find(u => u.name === user?.name);
+  const currentUserData = users.find(u => u.id === user?.id);
   const currentUserBalance = currentUserData?.balance ?? 0;
 
   const userTransactions = useMemo(() => {
-    return transactions.filter(tx => tx.from === user?.name && tx.type === 'Donation');
+    if (!user) return [];
+    return transactions.filter(tx => tx.fromId === user.id && tx.type === 'Donation');
   }, [transactions, user]);
 
   const totalDonated = useMemo(() => {
@@ -51,7 +52,9 @@ function DonorDashboard() {
 
     addTransaction({
       from: user.name,
+      fromId: user.id,
       to: treasury.name,
+      toId: treasury.id,
       amount,
       type: 'Donation',
       category: 'Donation'

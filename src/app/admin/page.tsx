@@ -28,12 +28,13 @@ function AdminDashboard() {
   const { toast } = useToast();
   
   const [amount, setAmount] = useState('');
-  const [beneficiary, setBeneficiary] = useState('');
+  const [beneficiaryId, setBeneficiaryId] = useState('');
 
 
   const handleDistribution = () => {
     const distributionAmount = parseFloat(amount);
     const treasury = wallets.find(w => w.type === 'Treasury');
+    const beneficiary = registeredUsers.find(u => u.id === beneficiaryId);
 
     if (!treasury) {
       toast({ variant: 'destructive', title: 'System Error', description: 'Treasury wallet not found.' });
@@ -50,14 +51,16 @@ function AdminDashboard() {
 
     addTransaction({
       from: treasury.name,
-      to: beneficiary,
+      fromId: treasury.id,
+      to: beneficiary.name,
+      toId: beneficiary.id,
       amount: distributionAmount,
       type: 'Distribution',
       category: 'Relief'
     });
 
     setAmount('');
-    setBeneficiary('');
+    setBeneficiaryId('');
   };
 
 
@@ -162,13 +165,13 @@ function AdminDashboard() {
               </CardTitle>
             </CardHeader>
             <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
-               <Select value={beneficiary} onValueChange={setBeneficiary}>
+               <Select value={beneficiaryId} onValueChange={setBeneficiaryId}>
                   <SelectTrigger className="bg-background/50 md:col-span-1">
                     <SelectValue placeholder="Select Beneficiary" />
                   </SelectTrigger>
                   <SelectContent>
                     {beneficiaries.map(b => (
-                      <SelectItem key={b.name} value={b.name}>{b.name}</SelectItem>
+                      <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

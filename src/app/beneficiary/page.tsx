@@ -20,20 +20,22 @@ function BeneficiaryDashboard() {
   const { toast } = useToast();
   
   const [amount, setAmount] = useState('');
-  const [partner, setPartner] = useState('');
+  const [partnerId, setPartnerId] = useState('');
   const [category, setCategory] = useState<TransactionCategory | ''>('');
 
   const reliefPartners = wallets.filter(w => w.type === 'Relief Partner');
   
   // Find the current user's data from the central users state
-  const currentUserData = users.find(u => u.name === user?.name);
+  const currentUserData = users.find(u => u.id === user?.id);
   const currentUserBalance = currentUserData?.balance ?? 0;
 
 
   const handleSpend = () => {
     const spendAmount = parseFloat(amount);
-    if (!user) return;
-    if (isNaN(spendAmount) || spendAmount <= 0 || !partner || !category) {
+    const partner = wallets.find(w => w.id === partnerId);
+
+    if (!user || !partner) return;
+    if (isNaN(spendAmount) || spendAmount <= 0 || !partnerId || !category) {
       toast({
         variant: 'destructive',
         title: 'Invalid Input',
@@ -52,14 +54,16 @@ function BeneficiaryDashboard() {
 
     addTransaction({
       from: user.name,
-      to: partner,
+      fromId: user.id,
+      to: partner.name,
+      toId: partner.id,
       amount: spendAmount,
       type: 'Spend',
       category: category as TransactionCategory,
     });
     
     setAmount('');
-    setPartner('');
+    setPartnerId('');
     setCategory('');
   };
 
@@ -98,13 +102,13 @@ function BeneficiaryDashboard() {
                  onChange={e => setAmount(e.target.value)}
                  className="bg-background/50"
                 />
-               <Select value={partner} onValueChange={setPartner}>
+               <Select value={partnerId} onValueChange={setPartnerId}>
                   <SelectTrigger className="bg-background/50">
                     <SelectValue placeholder="Select Relief Partner" />
                   </SelectTrigger>
                   <SelectContent>
                     {reliefPartners.map(p => (
-                      <SelectItem key={p.id} value={p.name}>{p.name}</SelectItem>
+                      <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

@@ -28,8 +28,9 @@ function ReliefPartnerDashboard() {
   }, [user, getWalletByName]);
 
   const partnerTransactions = useMemo(() => {
-    return transactions.filter(tx => tx.to === user?.name && tx.type === 'Spend');
-  }, [transactions, user]);
+    if (!partnerWallet) return [];
+    return transactions.filter(tx => tx.toId === partnerWallet.id && tx.type === 'Spend');
+  }, [transactions, partnerWallet]);
 
   const handleRedeem = () => {
     if (!user || !partnerWallet || partnerWallet.balance <= 0) {
@@ -53,7 +54,9 @@ function ReliefPartnerDashboard() {
 
     addTransaction({
       from: user.name,
+      fromId: partnerWallet.id,
       to: treasury.name,
+      toId: treasury.id,
       amount: partnerWallet.balance,
       type: 'Redemption',
     });
