@@ -62,7 +62,7 @@ function DonorDashboard() {
     
      toast({
       title: 'Donation Successful!',
-      description: `Thank you for donating ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)}.`,
+      description: `Thank you for donating ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(amount)} to ${treasury.name}.`,
     });
     
     setDonationAmount('');
@@ -141,7 +141,7 @@ function DonorDashboard() {
             </CardContent>
             <CardFooter>
                  <p className="text-xs text-muted-foreground">
-                    Your donation will be sent to the ReliefChain Treasury for distribution.
+                    Your donation will be sent to the {treasury?.name || 'ReliefChain Treasury'} for distribution.
                 </p>
             </CardFooter>
           </Card>

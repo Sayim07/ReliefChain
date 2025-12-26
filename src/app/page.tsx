@@ -13,9 +13,8 @@ import {
   Store,
   Eye,
 } from 'lucide-react';
-import type { User, UserRole, Wallet } from '@/lib/types';
+import type { UserRole, Wallet } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
 
 
 const roles: {
@@ -52,7 +51,6 @@ const roles: {
 
 export default function EntryPage() {
   const [selectedName, setSelectedName] = useState('');
-  const [newName, setNewName] = useState('');
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [isEntering, setIsEntering] = useState(false);
   const { user, login } = useAuth();
@@ -83,11 +81,10 @@ export default function EntryPage() {
   }, [user, router]);
 
   const handleEnter = () => {
-    const nameToLogin = selectedName || newName;
-    if (nameToLogin && selectedRole) {
+    if (selectedName && selectedRole) {
       setIsEntering(true);
       setTimeout(() => {
-        login(nameToLogin, selectedRole);
+        login(selectedName, selectedRole);
       }, 1000); // Simulate network delay
     }
   };
@@ -95,12 +92,10 @@ export default function EntryPage() {
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
     setSelectedName('');
-    setNewName('');
   };
   
   const handleUserSelect = (name: string) => {
     setSelectedName(name);
-    setNewName('');
   }
 
   if (user) {
@@ -114,12 +109,8 @@ export default function EntryPage() {
     );
   }
 
-  const nameToEnter = selectedName || newName;
+  const nameToEnter = selectedName;
   
-  // Only Donors can create new accounts. All other roles must use pre-built users.
-  const canCreateNewUser = selectedRole === 'Donor';
-
-
   return (
     <div className="flex min-h-screen w-full items-center justify-center p-4">
       <div className="relative w-full max-w-5xl mx-auto text-center">

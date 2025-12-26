@@ -19,16 +19,19 @@ const TransactionContext = createContext<TransactionContextType | undefined>(und
 
 // Initial Data - pre-defined system wallets
 const initialWallets: Wallet[] = [
-  { id: 'admin-sayim', name: 'Sayim (Treasury)', balance: 1000000, role: 'Admin' },
-  { id: 'donor-rohan', name: 'Rohan', balance: 10000, role: 'Donor' },
-  { id: 'donor-anjali', name: 'Anjali', balance: 10000, role: 'Donor' },
-  { id: 'beneficiary-vikram', name: 'Vikram', balance: 0, role: 'Beneficiary' },
-  { id: 'beneficiary-sunita', name: 'Sunita', balance: 0, role: 'Beneficiary' },
-  { id: 'beneficiary-aamir', name: 'Aamir', balance: 0, role: 'Beneficiary' },
-  { id: 'partner-grocery-store', name: 'General Grocery Store', balance: 0, role: 'Relief Partner'},
-  { id: 'partner-city-hospital', name: 'City Hospital', balance: 0, role: 'Relief Partner'},
-  { id: 'partner-safe-shelter', name: 'Safe Haven Shelter', balance: 0, role: 'Relief Partner'},
-  { id: 'observer-isha', name: 'Isha', balance: 0, role: 'Public Observer' },
+  // Donors
+  { id: 'donor-goku', name: 'Goku', balance: 10000, role: 'Donor' },
+  { id: 'donor-vegeta', name: 'Vegeta', balance: 10000, role: 'Donor' },
+  // Admin
+  { id: 'admin-lord-beerus', name: 'Lord Beerus', balance: 0, role: 'Admin' },
+  // Beneficiaries
+  { id: 'beneficiary-gohan', name: 'Gohan', balance: 0, role: 'Beneficiary' },
+  { id: 'beneficiary-trunks', name: 'Trunks', balance: 0, role: 'Beneficiary' },
+  // Relief Partners
+  { id: 'partner-secure-shelter', name: 'Secure Shelter Homes', balance: 0, role: 'Relief Partner'},
+  { id: 'partner-medical-aid', name: 'Medical Aid Group', balance: 0, role: 'Relief Partner'},
+  // Public Observer - can be kept for transparency, has no financial role
+  { id: 'observer-whis', name: 'Whis', balance: 0, role: 'Public Observer' },
 ];
 
 export function TransactionProvider({ children }: { children: ReactNode }) {
@@ -44,15 +47,25 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       
       const storedWallets = localStorage.getItem('reliefchain-wallets');
       
-      // If there are no wallets in storage, initialize with default and also clear transactions
       if (!storedWallets || JSON.parse(storedWallets).length === 0) {
         setWallets(initialWallets);
         setTransactions([]);
         localStorage.setItem('reliefchain-wallets', JSON.stringify(initialWallets));
         localStorage.setItem('reliefchain-transactions', JSON.stringify([]));
       } else {
-        setWallets(JSON.parse(storedWallets));
-        setTransactions(storedTxs ? JSON.parse(storedTxs) : []);
+        const parsedWallets = JSON.parse(storedWallets);
+        // Simple check to see if the stored wallets match the new structure.
+        // If not, reset to the new initialWallets.
+        const beerusExists = parsedWallets.some((w: Wallet) => w.id === 'admin-lord-beerus');
+        if (beerusExists) {
+            setWallets(parsedWallets);
+            setTransactions(storedTxs ? JSON.parse(storedTxs) : []);
+        } else {
+             setWallets(initialWallets);
+             setTransactions([]);
+             localStorage.setItem('reliefchain-wallets', JSON.stringify(initialWallets));
+             localStorage.setItem('reliefchain-transactions', JSON.stringify([]));
+        }
       }
 
     } catch (error) {
@@ -81,6 +94,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     return wallets.find(w => w.id === id);
   }, [wallets]);
   
+  // This function is now only for potential dynamic extension, but not used by the UI flow.
   const createWallet = useCallback((name: string, role: UserRole): Wallet => {
     const newWallet: Wallet = {
       id: `${role.toLowerCase().replace(' ','-')}-${name.toLowerCase().replace(' ', '-')}-${Date.now()}`,
@@ -172,7 +186,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       return currentWallets;
     });
 
-  }, [getWalletById, toast]);
+  }, [getWalletById, toast, wallets]);
 
 
   const value = { transactions, wallets, loading, addTransaction, getWalletById, createWallet };
