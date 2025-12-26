@@ -13,7 +13,7 @@ export type Wallet = {
   type: 'Treasury' | 'Relief Partner';
 };
 
-export type TransactionCategory = 'Food' | 'Shelter' | 'Medical' | 'Transport' | 'Other';
+export type TransactionCategory = 'Food' | 'Shelter' | 'Medical' | 'Transport' | 'Other' | 'Relief';
 export type TransactionType = 'Donation' | 'Distribution' | 'Spend' | 'Redemption';
 
 

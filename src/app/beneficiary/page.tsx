@@ -12,11 +12,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import type { TransactionCategory } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
 
-const spendingCategories: TransactionCategory[] = ['Food', 'Medical', 'Shelter'];
+const spendingCategories: TransactionCategory[] = ['Food', 'Medical', 'Shelter', 'Transport', 'Other'];
 
 function BeneficiaryDashboard() {
   const { user } = useAuth();
-  const { addTransaction, wallets } = useTransactions();
+  const { addTransaction, wallets, users } = useTransactions();
   const { toast } = useToast();
   
   const [amount, setAmount] = useState('');
@@ -25,10 +25,9 @@ function BeneficiaryDashboard() {
 
   const reliefPartners = wallets.filter(w => w.type === 'Relief Partner');
   
-  // This is a temporary fix to get the latest balance after a state update
-  // In a real app, this would be handled by a proper state management library
-  const storedUser = typeof window !== 'undefined' ? localStorage.getItem('reliefchain-user') : null;
-  const currentUserBalance = storedUser ? JSON.parse(storedUser).balance : user?.balance;
+  // Find the current user's data from the central users state
+  const currentUserData = users.find(u => u.name === user?.name);
+  const currentUserBalance = currentUserData?.balance ?? 0;
 
 
   const handleSpend = () => {
@@ -59,9 +58,6 @@ function BeneficiaryDashboard() {
       category: category as TransactionCategory,
     });
     
-    // Force a reload to reflect the new balance.
-    setTimeout(() => window.location.reload(), 1500);
-
     setAmount('');
     setPartner('');
     setCategory('');
@@ -83,7 +79,7 @@ function BeneficiaryDashboard() {
                  {new Intl.NumberFormat('en-US', {
                   style: 'currency',
                   currency: 'USD',
-                }).format(currentUserBalance ?? 0)}
+                }).format(currentUserBalance)}
               </div>
               <p className="text-xs text-muted-foreground">
                 ReliefUSD Balance

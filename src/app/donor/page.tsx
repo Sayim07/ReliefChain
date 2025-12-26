@@ -12,11 +12,13 @@ import { useToast } from '@/hooks/use-toast';
 
 function DonorDashboard() {
   const { user } = useAuth();
-  const { addTransaction, transactions, getWalletByName } = useTransactions();
+  const { addTransaction, transactions, getWalletByName, users } = useTransactions();
   const { toast } = useToast();
   const [donationAmount, setDonationAmount] = useState('');
 
   const treasury = getWalletByName('ReliefChain Treasury');
+  const currentUserData = users.find(u => u.name === user?.name);
+  const currentUserBalance = currentUserData?.balance ?? 0;
 
   const userTransactions = useMemo(() => {
     return transactions.filter(tx => tx.from === user?.name && tx.type === 'Donation');
@@ -38,7 +40,7 @@ function DonorDashboard() {
       });
       return;
     }
-    if (user.balance < amount) {
+    if (currentUserBalance < amount) {
        toast({
         title: 'Insufficient Funds',
         description: 'You do not have enough balance to make this donation.',
@@ -52,12 +54,9 @@ function DonorDashboard() {
       to: treasury.name,
       amount,
       type: 'Donation',
+      category: 'Donation'
     });
     
-    // This is a trick to force a re-render to update balance display
-    // In a real app, user state would be in a global context and updated directly
-    setTimeout(() => window.location.reload(), 1500);
-
     setDonationAmount('');
   };
 
@@ -73,7 +72,7 @@ function DonorDashboard() {
             </CardHeader>
             <CardContent className="space-y-4">
                <div className="text-sm text-muted-foreground">
-                Your current balance is <span className="font-bold text-foreground">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(user?.balance ?? 0)}</span>.
+                Your current balance is <span className="font-bold text-foreground">{new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(currentUserBalance)}</span>.
                 These are simulated funds for demonstration purposes.
               </div>
               <div className="flex gap-2">

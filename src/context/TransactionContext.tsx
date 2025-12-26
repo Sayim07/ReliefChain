@@ -1,15 +1,17 @@
 'use client';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import type { Transaction, Wallet, TransactionType, TransactionCategory } from '@/lib/types';
+import type { Transaction, Wallet, User } from '@/lib/types';
 import { useAuth } from './AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { registeredUsers } from '@/lib/users';
 
 
 // Define the shape of the context state
 interface TransactionContextType {
   transactions: Transaction[];
   wallets: Wallet[];
+  users: User[];
   loading: boolean;
   addTransaction: (transactionData: Omit<Transaction, 'id' | 'date' | 'status'>) => void;
   getWalletByName: (name: string) => Wallet | undefined;
@@ -20,7 +22,7 @@ const TransactionContext = createContext<TransactionContextType | undefined>(und
 
 // Initial Data
 const initialWallets: Wallet[] = [
-  { id: 'treasury', name: 'ReliefChain Treasury', balance: 0, type: 'Treasury' },
+  { id: 'treasury', name: 'ReliefChain Treasury', balance: 100000, type: 'Treasury' },
   { id: 'partner-1', name: 'Global Food Mart', balance: 0, type: 'Relief Partner' },
   { id: 'partner-2', name: 'Secure Shelter Homes', balance: 0, type: 'Relief Partner' },
   { id: 'partner-3', name: 'Community Clinic', balance: 0, type: 'Relief Partner' },
@@ -28,25 +30,25 @@ const initialWallets: Wallet[] = [
 
 // Create the provider component
 export function TransactionProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user: authUser } = useAuth();
   const { toast } = useToast();
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [wallets, setWallets] = useState<Wallet[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Load state from localStorage on mount
   useEffect(() => {
     try {
       const storedTxs = localStorage.getItem('reliefchain-transactions');
-      if (storedTxs) {
-        setTransactions(JSON.parse(storedTxs));
-      }
+      setTransactions(storedTxs ? JSON.parse(storedTxs) : []);
+      
       const storedWallets = localStorage.getItem('reliefchain-wallets');
-      if (storedWallets) {
-        setWallets(JSON.parse(storedWallets));
-      } else {
-        setWallets(initialWallets);
-      }
+      setWallets(storedWallets ? JSON.parse(storedWallets) : initialWallets);
+
+      const storedUsers = localStorage.getItem('reliefchain-users');
+      setUsers(storedUsers ? JSON.parse(storedUsers) : registeredUsers)
+
     } catch (error) {
       console.error("Failed to read from localStorage", error);
     } finally {
@@ -56,24 +58,25 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
 
   // Persist state to localStorage whenever it changes
   useEffect(() => {
-    if (!loading) {
-        try {
-            localStorage.setItem('reliefchain-transactions', JSON.stringify(transactions));
-        } catch (error) {
-            console.error("Failed to write transactions to localStorage", error);
+    if (loading) return;
+    try {
+        localStorage.setItem('reliefchain-transactions', JSON.stringify(transactions));
+        localStorage.setItem('reliefchain-wallets', JSON.stringify(wallets));
+        localStorage.setItem('reliefchain-users', JSON.stringify(users));
+        
+        // Also update the currently logged-in user's data in their specific storage item
+        // to keep the header balance consistent.
+        if (authUser) {
+            const currentAuthUserData = users.find(u => u.name === authUser.name);
+            if (currentAuthUserData) {
+                localStorage.setItem('reliefchain-user', JSON.stringify(currentAuthUserData));
+            }
         }
-    }
-  }, [transactions, loading]);
 
-  useEffect(() => {
-    if (!loading) {
-        try {
-            localStorage.setItem('reliefchain-wallets', JSON.stringify(wallets));
-        } catch (error) {
-            console.error("Failed to write wallets to localStorage", error);
-        }
+    } catch (error) {
+        console.error("Failed to write to localStorage", error);
     }
-  }, [wallets, loading]);
+  }, [transactions, wallets, users, loading, authUser]);
 
 
   const getWalletByName = useCallback((name: string) => {
@@ -82,12 +85,8 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
 
 
   const addTransaction = useCallback((transactionData: Omit<Transaction, 'id' | 'date' | 'status'>) => {
-    if (!user) {
-      toast({
-        variant: 'destructive',
-        title: 'Authentication Error',
-        description: 'You must be logged in to perform a transaction.',
-      });
+    if (!authUser) {
+      toast({ variant: 'destructive', title: 'Authentication Error', description: 'You must be logged in to perform a transaction.' });
       return;
     }
 
@@ -98,66 +97,70 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       status: 'Completed',
     };
 
-    // --- State update logic ---
-    setTransactions(prev => [newTransaction, ...prev]);
+    let isValid = true;
 
-    setWallets(currentWallets => {
-      const newWallets = [...currentWallets];
+    // --- Create copies of state for manipulation ---
+    let newWallets = [...wallets];
+    let newUsers = [...users];
 
-      const fromWallet = newWallets.find(w => w.name === newTransaction.from);
-      const toWallet = newWallets.find(w => w.name === newTransaction.to);
+    // --- Locate participants ---
+    const fromWallet = newWallets.find(w => w.name === newTransaction.from);
+    const toWallet = newWallets.find(w => w.name === newTransaction.to);
+    const fromUser = newUsers.find(u => u.name === newTransaction.from);
+    const toUser = newUsers.find(u => u.name === newTransaction.to);
 
-      let fromUser = user.name === newTransaction.from ? user : null;
-      let toUser = user.name === newTransaction.to ? user : null;
-
-      // Handle sending from User's balance
-      if (fromUser) {
-        if (fromUser.balance < newTransaction.amount) {
-           toast({ title: 'Transaction Failed', description: 'Insufficient funds.', variant: 'destructive' });
-           // Revert transaction addition
-           setTransactions(prev => prev.filter(t => t.id !== newTransaction.id));
-           return currentWallets;
-        }
-        // This is tricky because we can't directly modify auth context state here.
-        // The user object itself doesn't update, only the visual representation in localstorage.
-        // This is a limitation of this simulated auth system. A real app would have a central user store.
-        const updatedUser = { ...fromUser, balance: fromUser.balance - newTransaction.amount };
-        localStorage.setItem('reliefchain-user', JSON.stringify(updatedUser));
-      }
-      // Handle sending from a system Wallet
-      else if (fromWallet) {
+    // --- Debit Logic ---
+    if (fromWallet) { // Debiting from a system wallet (e.g., Treasury)
         if (fromWallet.balance < newTransaction.amount) {
-          toast({ title: 'Transaction Failed', description: `Insufficient funds in ${fromWallet.name}.`, variant: 'destructive' });
-          setTransactions(prev => prev.filter(t => t.id !== newTransaction.id));
-          return currentWallets;
+            toast({ title: 'Transaction Failed', description: `Insufficient funds in ${fromWallet.name}.`, variant: 'destructive' });
+            isValid = false;
+        } else {
+            fromWallet.balance -= newTransaction.amount;
         }
-        fromWallet.balance -= newTransaction.amount;
-      }
+    } else if (fromUser) { // Debiting from a user's personal balance
+        if (fromUser.balance < newTransaction.amount) {
+            toast({ title: 'Transaction Failed', description: 'Insufficient funds.', variant: 'destructive' });
+            isValid = false;
+        } else {
+            fromUser.balance -= newTransaction.amount;
+        }
+    } else {
+        toast({ title: 'Transaction Failed', description: `Sender ${newTransaction.from} not found.`, variant: 'destructive' });
+        isValid = false;
+    }
 
+    if (!isValid) return;
 
-      // Handle receiving to User's balance
-      if (toUser) {
-         const updatedUser = { ...toUser, balance: toUser.balance + newTransaction.amount };
-         localStorage.setItem('reliefchain-user', JSON.stringify(updatedUser));
-      }
-      // Handle receiving to a system Wallet
-      else if (toWallet) {
+    // --- Credit Logic ---
+    if (toWallet) { // Crediting a system wallet
         toWallet.balance += newTransaction.amount;
-      }
-
-      return newWallets;
-    });
-
-
-    toast({
-      title: 'Transaction Successful',
-      description: `${newTransaction.type} of ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(newTransaction.amount)} completed.`,
-    });
-
-  }, [user, toast]);
+    } else if (toUser) { // Crediting a user's personal balance
+        toUser.balance += newTransaction.amount;
+    } else {
+        toast({ title: 'Transaction Failed', description: `Recipient ${newTransaction.to} not found.`, variant: 'destructive' });
+        isValid = false;
+    }
 
 
-  const value = { transactions, wallets, loading, addTransaction, getWalletByName };
+    // --- Finalize State Update ---
+    if (isValid) {
+        setTransactions(prev => [newTransaction, ...prev]);
+        setWallets(newWallets);
+        setUsers(newUsers);
+
+        toast({
+            title: 'Transaction Successful',
+            description: `${newTransaction.type} of ${new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(newTransaction.amount)} completed.`,
+        });
+    } else {
+        // If credit failed, we shouldn't proceed. The toast has already been shown.
+        // In a real scenario, you'd roll back the debit here. This simulation is simplified.
+    }
+
+  }, [authUser, toast, wallets, users]);
+
+
+  const value = { transactions, wallets, users, loading, addTransaction, getWalletByName };
 
   return (
     <TransactionContext.Provider value={value}>

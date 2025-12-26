@@ -1,7 +1,7 @@
 'use client';
 import withAuth from '@/components/auth/withAuth';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
-import { CheckCircle, PackageCheck, CircleDollarSign, List, Wallet } from 'lucide-react';
+import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
+import { CheckCircle, PackageCheck, CircleDollarSign, List, Wallet, Send } from 'lucide-react';
 import { Header } from '@/components/layout/Header';
 import { useTransactions } from '@/context/TransactionContext';
 import {
@@ -14,10 +14,53 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useToast } from '@/hooks/use-toast';
+import { registeredUsers } from '@/lib/users';
+
+const beneficiaries = registeredUsers.filter(u => u.role === 'Beneficiary');
 
 function AdminDashboard() {
-  const { wallets, transactions, loading } = useTransactions();
+  const { wallets, transactions, loading, addTransaction } = useTransactions();
+  const { toast } = useToast();
   
+  const [amount, setAmount] = useState('');
+  const [beneficiary, setBeneficiary] = useState('');
+
+
+  const handleDistribution = () => {
+    const distributionAmount = parseFloat(amount);
+    const treasury = wallets.find(w => w.type === 'Treasury');
+
+    if (!treasury) {
+      toast({ variant: 'destructive', title: 'System Error', description: 'Treasury wallet not found.' });
+      return;
+    }
+    if (isNaN(distributionAmount) || distributionAmount <= 0 || !beneficiary) {
+      toast({ variant: 'destructive', title: 'Invalid Input', description: 'Please select a beneficiary and enter a valid amount.' });
+      return;
+    }
+    if (treasury.balance < distributionAmount) {
+       toast({ variant: 'destructive', title: 'Insufficient Funds', description: 'Treasury balance is too low to distribute this amount.' });
+      return;
+    }
+
+    addTransaction({
+      from: treasury.name,
+      to: beneficiary,
+      amount: distributionAmount,
+      type: 'Distribution',
+      category: 'Relief'
+    });
+
+    setAmount('');
+    setBeneficiary('');
+  };
+
+
   if (loading) {
     return (
        <div className="flex flex-col min-h-screen">
@@ -44,24 +87,14 @@ function AdminDashboard() {
                       <Skeleton className="h-4 w-3/4 mt-2" />
                   </CardContent>
               </Card>
-              <Card className="bg-card/60 backdrop-blur-sm">
+              <Card className="bg-card/60 backdrop-blur-sm lg:col-span-2">
                   <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                       <CardTitle className="text-sm font-medium">Distribute Relief Funds</CardTitle>
                       <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
                   <CardContent>
-                     <Skeleton className="h-8 w-1/2" />
-                      <Skeleton className="h-4 w-3/4 mt-2" />
-                  </CardContent>
-              </Card>
-               <Card className="bg-card/60 backdrop-blur-sm">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                      <CardTitle className="text-sm font-medium">Verify Beneficiaries</CardTitle>
-                      <CheckCircle className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                       <Skeleton className="h-8 w-1/2" />
-                      <Skeleton className="h-4 w-3/4 mt-2" />
+                     <Skeleton className="h-10 w-full" />
+                     <Skeleton className="h-10 w-full mt-2" />
                   </CardContent>
               </Card>
            </div>
@@ -122,32 +155,33 @@ function AdminDashboard() {
               </p>
             </CardContent>
           </Card>
-           <Card className="bg-card/60 backdrop-blur-sm">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Distribute Relief Funds
+           <Card className="bg-card/60 backdrop-blur-sm lg:col-span-2">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <CircleDollarSign /> Distribute Relief Funds
               </CardTitle>
-              <CircleDollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Distribute</div>
-              <p className="text-xs text-muted-foreground">
-                Send funds to beneficiaries
-              </p>
-            </CardContent>
-          </Card>
-          <Card className="bg-card/60 backdrop-blur-sm">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Verify Beneficiaries
-              </CardTitle>
-              <CheckCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">Approve</div>
-              <p className="text-xs text-muted-foreground">
-                New beneficiaries
-              </p>
+            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-4">
+               <Select value={beneficiary} onValueChange={setBeneficiary}>
+                  <SelectTrigger className="bg-background/50 md:col-span-1">
+                    <SelectValue placeholder="Select Beneficiary" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {beneficiaries.map(b => (
+                      <SelectItem key={b.name} value={b.name}>{b.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input 
+                 type="number" 
+                 placeholder="Amount"
+                 value={amount}
+                 onChange={e => setAmount(e.target.value)}
+                 className="bg-background/50 md:col-span-1"
+                />
+                 <Button onClick={handleDistribution} className="flex items-center gap-2 md:col-span-1">
+                    <Send /> Send Funds
+                 </Button>
             </CardContent>
           </Card>
         </div>

@@ -4,6 +4,7 @@ import type { User, UserRole } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { registeredUsers } from '@/lib/users';
 
 interface AuthContextType {
   user: User | null;
@@ -13,15 +14,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Define initial balances for different user roles
-const initialBalances: Record<UserRole, number> = {
-  'Admin': 0, // Admin can mint funds, so they start with 0
-  'Donor': 10000,
-  'Beneficiary': 0, // Beneficiaries receive funds from the Admin
-  'Relief Partner': 0,
-  'Public Observer': 0,
-};
 
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -34,10 +26,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const storedUser = localStorage.getItem('reliefchain-user');
       if (storedUser) {
         const parsedUser: User = JSON.parse(storedUser);
-        // Ensure user object has a balance, if not, set it.
-        if (typeof parsedUser.balance === 'undefined') {
-          parsedUser.balance = initialBalances[parsedUser.role] ?? 0;
-        }
         setUser(parsedUser);
       }
     } catch (error) {
@@ -48,21 +36,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = (name: string, role: UserRole) => {
-    const userToLogin: User = {
-      name,
-      role,
-      balance: initialBalances[role] ?? 0,
-    };
-    try {
-      localStorage.setItem('reliefchain-user', JSON.stringify(userToLogin));
-    } catch (error) {
-      console.error('Could not access localStorage', error);
+    // Find the user from our "registered" list
+    const userToLogin = registeredUsers.find(u => u.name === name && u.role === role);
+
+    if (!userToLogin) {
+      // In a real app, you'd show an error. Here, we just won't log in.
+      console.error("User not found or role mismatch");
+      // For the demo, we'll create a temporary user object if not found,
+      // but their data won't persist if they are not in the main user list.
+      const tempUser = { name, role, balance: 0 };
+       try {
+        localStorage.setItem('reliefchain-user', JSON.stringify(tempUser));
+      } catch (error) {
+        console.error('Could not access localStorage', error);
+      }
+      setUser(tempUser);
+
+    } else {
+       try {
+        localStorage.setItem('reliefchain-user', JSON.stringify(userToLogin));
+      } catch (error) {
+        console.error('Could not access localStorage', error);
+      }
+      setUser(userToLogin);
     }
-    setUser(userToLogin);
+
 
     // Redirect based on role
     let path = role.toLowerCase().replace(' ', '-');
-    if (path === 'relief-partner') {
+     if (path === 'public-observer') {
+      path = 'public-observer';
+    } else if (path === 'relief-partner') {
       path = 'partner';
     }
     router.push(`/${path}`);
@@ -71,9 +75,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     try {
       localStorage.removeItem('reliefchain-user');
-      // Also clear transaction data for a full reset
+      // For a full demo reset, we can clear the other storage items too
       localStorage.removeItem('reliefchain-transactions');
       localStorage.removeItem('reliefchain-wallets');
+      localStorage.removeItem('reliefchain-users');
     } catch (error) {
       console.error('Could not access localStorage', error);
     }
