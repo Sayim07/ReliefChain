@@ -24,8 +24,9 @@ function ReliefPartnerDashboard() {
   const { toast } = useToast();
 
   const partnerWallet = useMemo(() => {
-    return user ? getWalletByName(user.name) : undefined;
-  }, [user, getWalletByName]);
+    // Find the wallet that corresponds to the logged-in user's ID
+    return user ? wallets.find(w => w.id === user.id) : undefined;
+  }, [user, wallets]);
 
   const partnerTransactions = useMemo(() => {
     if (!partnerWallet) return [];

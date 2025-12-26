@@ -24,19 +24,9 @@ function BeneficiaryDashboard() {
   const [category, setCategory] = useState<TransactionCategory | ''>('');
 
   const reliefPartners = useMemo(() => {
-    // A relief partner can be a user with the 'Relief Partner' role, or a pre-defined wallet
-    const partnerUsers = users.filter(u => u.role === 'Relief Partner');
-    const partnerWallets = wallets.filter(w => w.type === 'Relief Partner');
-    
-    const combined = [
-      ...partnerUsers.map(u => ({ id: u.id, name: u.name })),
-      ...partnerWallets.map(w => ({ id: w.id, name: w.name })),
-    ];
-    // Remove duplicates
-    return combined.filter((item, index, self) =>
-        index === self.findIndex((t) => (t.id === item.id))
-    );
-  }, [users, wallets]);
+    // Relief partners are now only the predefined wallets of type 'Relief Partner'
+    return wallets.filter(w => w.type === 'Relief Partner');
+  }, [wallets]);
   
   const currentUserData = useMemo(() => users.find(u => u.id === user?.id), [users, user]);
   const currentUserBalance = currentUserData?.balance ?? 0;

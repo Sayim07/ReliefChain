@@ -55,18 +55,30 @@ export default function EntryPage() {
   const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
   const [isEntering, setIsEntering] = useState(false);
   const { user, login } = useAuth();
-  const { users: allUsers } = useTransactions();
+  const { users: allUsers, wallets } = useTransactions();
   const router = useRouter();
 
   const usersByRole = useMemo(() => {
-    return (allUsers || []).reduce((acc, u) => {
+    // For "Relief Partner", we source from wallets, not users.
+    const partnersFromWallets = wallets
+      .filter(w => w.type === 'Relief Partner')
+      .map(w => ({ id: w.id, name: w.name, role: 'Relief Partner', balance: w.balance }));
+
+    const otherUsers = (allUsers || []).reduce((acc, u) => {
+      if (u.role === 'Relief Partner') return acc; // Exclude partners from the regular user list
       if (!acc[u.role]) {
         acc[u.role] = [];
       }
       acc[u.role].push(u);
       return acc;
     }, {} as Record<UserRole, User[]>);
-  }, [allUsers]);
+    
+    return {
+      ...otherUsers,
+      'Relief Partner': partnersFromWallets,
+    };
+
+  }, [allUsers, wallets]);
 
   useEffect(() => {
     if (user) {
@@ -172,18 +184,20 @@ export default function EntryPage() {
                               </Button>
                           ))}
                         </div>
-                        <p className="text-white/60 text-sm">OR</p>
+                        { selectedRole !== 'Relief Partner' && <p className="text-white/60 text-sm">OR</p> }
                       </>
                     )}
                     
-                    {/* Input for new user */}
-                    <Input 
-                      type="text"
-                      placeholder={`Enter name for new ${selectedRole}`}
-                      value={selectedName}
-                      onChange={(e) => handleUserSelect(e.target.value)}
-                      className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 text-center text-lg"
-                    />
+                    {/* Input for new user - HIDDEN FOR RELIEF PARTNER */}
+                    { selectedRole !== 'Relief Partner' &&
+                      <Input 
+                        type="text"
+                        placeholder={`Enter name for new ${selectedRole}`}
+                        value={selectedName}
+                        onChange={(e) => handleUserSelect(e.target.value)}
+                        className="bg-white/10 border-white/20 text-white placeholder:text-white/40 h-12 text-center text-lg"
+                      />
+                    }
 
                     <div className="pt-4">
                         <Button

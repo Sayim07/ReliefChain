@@ -21,6 +21,9 @@ const TransactionContext = createContext<TransactionContextType | undefined>(und
 // Initial Data - wallets for system entities, users are now dynamic
 const initialWallets: Wallet[] = [
   { id: 'treasury', name: 'ReliefChain Treasury', balance: 100000, type: 'Treasury' },
+  { id: 'partner-grocery-store', name: 'General Grocery Store', balance: 0, type: 'Relief Partner'},
+  { id: 'partner-city-hospital', name: 'City Hospital', balance: 0, type: 'Relief Partner'},
+  { id: 'partner-safe-shelter', name: 'Safe Haven Shelter', balance: 0, type: 'Relief Partner'},
 ];
 
 const getInitialUsers = (): User[] => {
@@ -131,11 +134,11 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     let newUsers = [...users];
 
     // Find participants in the dynamic lists
-    const fromWallet = newWallets.find(w => w.id === newTransaction.fromId);
-    const toWallet = newWallets.find(w => w.id === newTransaction.toId);
+    let fromWallet = newWallets.find(w => w.id === newTransaction.fromId);
+    let toWallet = newWallets.find(w => w.id === newTransaction.toId);
     let fromUser = newUsers.find(u => u.id === newTransaction.fromId);
     let toUser = newUsers.find(u => u.id === newTransaction.toId);
-
+    
     // --- Debit Logic ---
     if (fromWallet) {
         if (fromWallet.balance < newTransaction.amount) {
@@ -164,19 +167,10 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     } else if (toUser) {
         toUser.balance += newTransaction.amount;
     } else {
-        // If recipient is a Relief Partner who is joining for the first time
-        if (newTransaction.type === 'Spend') {
-             const newPartnerWallet: Wallet = {
-                id: newTransaction.toId as string,
-                name: newTransaction.to,
-                balance: newTransaction.amount,
-                type: 'Relief Partner'
-            };
-            newWallets.push(newPartnerWallet);
-        } else {
-            toast({ title: 'Transaction Failed', description: `Recipient ${newTransaction.to} not found.`, variant: 'destructive' });
-            isValid = false;
-        }
+        // This case should ideally not be hit if UI restricts selections properly,
+        // but it's a good fallback.
+        toast({ title: 'Transaction Failed', description: `Recipient ${newTransaction.to} not found.`, variant: 'destructive' });
+        isValid = false;
     }
 
     if (isValid) {
