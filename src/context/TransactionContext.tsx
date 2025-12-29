@@ -10,27 +10,21 @@ interface TransactionContextType {
   transactions: Transaction[];
   wallets: Wallet[];
   loading: boolean;
-  addTransaction: (transactionData: Omit<Transaction, 'id' | 'date' | 'status' | 'from' | 'to'>) => void;
+  addTransaction: (transactionData: Omit<Transaction, 'id' | 'date' | 'status'>) => void;
   getWalletById: (id: string) => Wallet | undefined;
   createWallet: (name: string, role: UserRole) => Wallet;
 }
 
 const TransactionContext = createContext<TransactionContextType | undefined>(undefined);
 
-// Initial Data - pre-defined system wallets
 const initialWallets: Wallet[] = [
-  // Donors
   { id: 'donor-goku', name: 'Goku', balance: 10000, role: 'Donor' },
   { id: 'donor-vegeta', name: 'Vegeta', balance: 10000, role: 'Donor' },
-  // Admin
   { id: 'admin-lord-beerus', name: 'Lord Beerus', balance: 0, role: 'Admin' },
-  // Beneficiaries
   { id: 'beneficiary-gohan', name: 'Gohan', balance: 0, role: 'Beneficiary' },
   { id: 'beneficiary-trunks', name: 'Trunks', balance: 0, role: 'Beneficiary' },
-  // Relief Partners
   { id: 'partner-secure-shelter', name: 'Secure Shelter Homes', balance: 0, role: 'Relief Partner'},
   { id: 'partner-medical-aid', name: 'Medical Aid Group', balance: 0, role: 'Relief Partner'},
-  // Public Observer - can be kept for transparency, has no financial role
   { id: 'observer-whis', name: 'Whis', balance: 0, role: 'Public Observer' },
 ];
 
@@ -40,37 +34,23 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
   const [wallets, setWallets] = useState<Wallet[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Load state from localStorage on mount
   useEffect(() => {
     try {
       const storedTxs = localStorage.getItem('reliefchain-transactions');
-      
       const storedWallets = localStorage.getItem('reliefchain-wallets');
       
-      if (!storedWallets || JSON.parse(storedWallets).length === 0) {
-        setWallets(initialWallets);
-        setTransactions([]);
+      setWallets(storedWallets ? JSON.parse(storedWallets) : initialWallets);
+      setTransactions(storedTxs ? JSON.parse(storedTxs) : []);
+
+      if (!storedWallets) {
         localStorage.setItem('reliefchain-wallets', JSON.stringify(initialWallets));
+      }
+       if (!storedTxs) {
         localStorage.setItem('reliefchain-transactions', JSON.stringify([]));
-      } else {
-        const parsedWallets = JSON.parse(storedWallets);
-        // Simple check to see if the stored wallets match the new structure.
-        // If not, reset to the new initialWallets.
-        const beerusExists = parsedWallets.some((w: Wallet) => w.id === 'admin-lord-beerus');
-        if (beerusExists) {
-            setWallets(parsedWallets);
-            setTransactions(storedTxs ? JSON.parse(storedTxs) : []);
-        } else {
-             setWallets(initialWallets);
-             setTransactions([]);
-             localStorage.setItem('reliefchain-wallets', JSON.stringify(initialWallets));
-             localStorage.setItem('reliefchain-transactions', JSON.stringify([]));
-        }
       }
 
     } catch (error) {
       console.error("Failed to read from localStorage", error);
-      // If reading fails, set to initial state
       setWallets(initialWallets);
       setTransactions([]);
     } finally {
@@ -78,7 +58,6 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   
-  // Persist state to localStorage whenever it changes
   useEffect(() => {
     if (loading) return;
     try {
@@ -94,7 +73,6 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     return wallets.find(w => w.id === id);
   }, [wallets]);
   
-  // This function is now only for potential dynamic extension, but not used by the UI flow.
   const createWallet = useCallback((name: string, role: UserRole): Wallet => {
     const newWallet: Wallet = {
       id: `${role.toLowerCase().replace(' ','-')}-${name.toLowerCase().replace(' ', '-')}-${Date.now()}`,
@@ -104,10 +82,15 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
     };
     
     setWallets(prevWallets => {
-      const newWallets = [...prevWallets, newWallet];
-      
-      if (newWallet.role === 'Donor' && newWallet.balance > 0) {
-         const newTransaction: Transaction = {
+      const existingWallet = prevWallets.find(w => w.name.toLowerCase() === name.toLowerCase() && w.role === role);
+      if (existingWallet) {
+        return prevWallets;
+      }
+      return [...prevWallets, newWallet];
+    });
+
+    if (role === 'Donor') {
+        const newTransaction: Transaction = {
           id: `txn_${Date.now()}`,
           date: new Date().toISOString(),
           fromId: 'system',
@@ -117,17 +100,14 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
           status: 'Completed'
         };
         setTransactions(prevTxs => [newTransaction, ...prevTxs]);
-      }
-      
-      return newWallets;
-    });
+    }
 
     return newWallet;
 
   }, []);
 
 
-  const addTransaction = useCallback((transactionData: Omit<Transaction, 'id' | 'date' | 'status' | 'from' | 'to'>) => {
+  const addTransaction = useCallback((transactionData: Omit<Transaction, 'id' | 'date' | 'status'>) => {
     const fromWallet = getWalletById(transactionData.fromId);
     const toWallet = getWalletById(transactionData.toId);
     
@@ -155,7 +135,6 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       const fromWalletIndex = newWallets.findIndex(w => w.id === newTransaction.fromId);
       const toWalletIndex = newWallets.findIndex(w => w.id === newTransaction.toId);
 
-      // --- Debit Logic ---
       if (fromWalletIndex > -1) {
           if (newWallets[fromWalletIndex].balance < newTransaction.amount) {
               toast({ title: 'Transaction Failed', description: `Insufficient funds in ${newWallets[fromWalletIndex].name}.`, variant: 'destructive' });
@@ -170,7 +149,6 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
 
       if (!isValid) return currentWallets;
 
-       // --- Credit Logic ---
       if (toWalletIndex > -1) {
           newWallets[toWalletIndex].balance += newTransaction.amount;
       } else {
@@ -186,7 +164,7 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
       return currentWallets;
     });
 
-  }, [getWalletById, toast, wallets]);
+  }, [getWalletById, toast]);
 
 
   const value = { transactions, wallets, loading, addTransaction, getWalletById, createWallet };
@@ -198,7 +176,6 @@ export function TransactionProvider({ children }: { children: ReactNode }) {
   );
 }
 
-// Create a custom hook to use the context
 export function useTransactions() {
   const context = useContext(TransactionContext);
   if (context === undefined) {
