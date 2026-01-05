@@ -137,9 +137,7 @@ export default function EntryPage() {
                         <Card
                         key={role}
                         onClick={() => handleRoleSelect(role)}
-                        className={cn(
-                            'p-6 text-center bg-white/5 border border-white/10 rounded-xl cursor-pointer transition-all duration-300 hover:bg-white/10 hover:border-white/30 hover:shadow-2xl hover:shadow-primary/20 hover:-translate-y-2',
-                        )}
+                        className="p-6 text-center bg-white/5 border border-white/10 rounded-xl cursor-pointer transition-all duration-300 hover:bg-white/10 hover:border-white/30 hover:shadow-2xl hover:shadow-primary/20 hover:-translate-y-2 animate-fade-in"
                         >
                         <Icon className="h-10 w-10 mx-auto text-primary mb-3" />
                         <h3 className="font-semibold text-lg text-white">
@@ -156,7 +154,7 @@ export default function EntryPage() {
                  <div className="space-y-6 animate-fade-in max-w-md mx-auto">
                     <h2 className="text-2xl font-semibold text-white">Enter as {selectedRole}</h2>
                     
-                    {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 && (
+                    {usersByRole[selectedRole] && usersByRole[selectedRole].length > 0 ? (
                       <>
                         <p className="text-white/60">Select an existing user to enter.</p>
                         <div className="flex flex-wrap justify-center gap-3">
@@ -174,6 +172,8 @@ export default function EntryPage() {
                           ))}
                         </div>
                       </>
+                    ) : (
+                       <p className="text-white/60">No users available for this role.</p>
                     )}
                     
                     <div className="pt-4">
